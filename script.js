@@ -1470,13 +1470,21 @@ document.addEventListener('DOMContentLoaded', function() {
             if (der) der.hidden = lista.scrollLeft >= max - 2;
         }
 
-        function pintar(j) {
+        // `j` es la semana en curso y `anterior` la pasada (o null si no ha
+        // llegado). La pasada va primero, con sus resultados; la tira se abre
+        // colocada al principio de la semana en curso y la flecha de la
+        // izquierda deja volver a la anterior.
+        function pintar(j, anterior) {
             // De mayor a menor categoría (orden = puesto del equipo en la
             // lista del club) y, a igual categoría, por fecha.
-            var partidos = (j.partidos || []).slice().sort(function(a, b) {
-                return (a.orden - b.orden) || String(a.fecha).localeCompare(String(b.fecha));
-            });
-            if (!partidos.length) {
+            function ordenar(lista) {
+                return (lista || []).slice().sort(function(a, b) {
+                    return (a.orden - b.orden) || String(a.fecha).localeCompare(String(b.fecha));
+                });
+            }
+            var partidos = ordenar(j && j.partidos);
+            var previos = ordenar(anterior && anterior.partidos);
+            if (!partidos.length && !previos.length) {
                 lista.innerHTML = '<p class="home-semana-vacio">Ningún equipo del club juega esta semana.</p>';
                 flechas();
                 return;
@@ -1499,7 +1507,7 @@ document.addEventListener('DOMContentLoaded', function() {
                     (goles === null ? '' : '<span class="st-goles">' + goles + '</span>') +
                 '</div>';
             }
-            lista.innerHTML = partidos.map(function(p) {
+            function tarjeta(p) {
                 var f = String(p.fecha || ''), partesFecha = f.slice(0, 10).split('-'), hora = f.slice(11, 16);
                 var d = new Date(+partesFecha[0], +partesFecha[1] - 1, +partesFecha[2]);
                 var jugado = p.estado === 'Finalizado' && p.goles_local !== null && p.goles_visitante !== null;
@@ -1523,8 +1531,21 @@ document.addEventListener('DOMContentLoaded', function() {
                     equipo(nombreVisitante, p.escudo_visitante, p.nuestro_visitante, gv, jugado && gv > gl) +
                     (lugar ? '<div class="st-lugar" title="' + escapar(lugar) + '">' + escapar(lugar) + '</div>' : '') +
                 '</div>';
-            }).join('');
+            }
+            var html = '';
+            if (previos.length) {
+                html += '<div class="semana-sep" aria-hidden="true"><span>Semana pasada</span></div>' + previos.map(tarjeta).join('') +
+                    '<div class="semana-sep actual" aria-hidden="true"><span>Esta semana</span></div>';
+            }
+            html += partidos.length ? partidos.map(tarjeta).join('')
+                : '<p class="home-semana-vacio">Ningún equipo del club juega esta semana.</p>';
+            lista.innerHTML = html;
+            // Sin animación: la tira aparece ya en la semana en curso.
+            lista.style.scrollBehavior = 'auto';
             lista.scrollLeft = 0;
+            var sep = lista.querySelector('.semana-sep.actual');
+            if (sep) lista.scrollLeft = sep.getBoundingClientRect().left - lista.getBoundingClientRect().left;
+            lista.style.scrollBehavior = '';
             cargarEscudos();
             actualizarDirectoTira();
             ajustarNombres();
@@ -1549,9 +1570,15 @@ document.addEventListener('DOMContentLoaded', function() {
         function cargar() {
             if (cargado || getComputedStyle(caja).display === 'none') return;
             cargado = true;
-            conRespaldo('/api/semana.json', './data/' + TEMPORADA_ACTUAL + '/semana.json?v=' + Date.now())
-                .then(function(r) { if (!r.ok) throw new Error('semana ' + r.status); return r.json(); })
-                .then(pintar)
+            function pedir(api, archivo) {
+                return conRespaldo(api, './data/' + TEMPORADA_ACTUAL + '/' + archivo + '?v=' + Date.now())
+                    .then(function(r) { if (!r.ok) throw new Error(archivo + ' ' + r.status); return r.json(); });
+            }
+            // La semana anterior es un añadido: si no llega, se pinta sólo la
+            // en curso.
+            var anterior = pedir('/api/semana-anterior.json', 'semana-anterior.json').catch(function() { return null; });
+            Promise.all([pedir('/api/semana.json', 'semana.json'), anterior])
+                .then(function(r) { pintar(r[0], r[1]); })
                 .catch(function() {
                     cargado = false;
                     lista.innerHTML = '<p class="home-semana-vacio">No se han podido cargar los partidos.</p>';
