@@ -134,6 +134,11 @@ export function lunesActual(ahora = Date.now()) {
   return sumarDias(hoy, -indice);
 }
 
+/** Lunes de la semana anterior a la en curso, AAAA-MM-DD. */
+export function lunesAnterior(ahora = Date.now()) {
+  return sumarDias(lunesActual(ahora), -7);
+}
+
 /**
  * Partidos de todos los equipos del club en una semana (de lunes a domingo),
  * con resultado si se han jugado y con pabellón y localidad. `desde` es el

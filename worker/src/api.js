@@ -4,6 +4,7 @@
  *   /api/liga/<temporada>/<archivo>.json   los cinco JSON del primer equipo
  *       (clasificación, resultados, goleadores, calendario y próximo partido),
  *       los mismos que la tarea de GitHub deja en data/.
+ *   /api/semana-anterior.json  los de la semana anterior, con sus resultados.
  *   /api/semana.json   los partidos de la semana en curso (lunes a domingo) de
  *       todos los equipos del club, con resultado si se han jugado y con
  *       pabellón: el recuadro de la portada, igual que el área privada.
@@ -32,7 +33,7 @@
  */
 
 import * as liga from './liga.js';
-import { isquad, semanaDelClub, lunesActual, escudo } from './resultados.js';
+import { isquad, semanaDelClub, lunesActual, lunesAnterior, escudo } from './resultados.js';
 
 const FRESCURA = 15 * 60 * 1000;
 const CADUCIDAD = 6 * 60 * 60 * 1000;
@@ -75,11 +76,11 @@ async function guardar(env, clave, fila) {
 // Según la edad de lo guardado: se renueva antes de responder (y se devuelve
 // la fila nueva), en segundo plano (se devuelve null y se sirve lo guardado)
 // o nada. Un intento reciente, fallido o no, frena el siguiente.
-async function segunFrescura(ctx, actualizado, intento, renovar) {
+async function segunFrescura(ctx, actualizado, intento, renovar, frescura = FRESCURA) {
   const edad = actualizado ? Date.now() - Date.parse(actualizado) : Infinity;
   const desdeIntento = intento ? Date.now() - Date.parse(intento) : Infinity;
   if (edad > CADUCIDAD) return desdeIntento > REINTENTO ? renovar() : null;
-  if (edad > FRESCURA && desdeIntento > REINTENTO) ctx.waitUntil(renovar());
+  if (edad > frescura && desdeIntento > REINTENTO) ctx.waitUntil(renovar());
   return null;
 }
 
@@ -270,10 +271,9 @@ async function renovarSemana(env, desde) {
   return fila;
 }
 
-async function rutaSemana(env, ctx) {
-  const desde = lunesActual();
+async function rutaSemana(env, ctx, desde, frescura) {
   let fila = await leer(env, `semana:${desde}`);
-  const nueva = await segunFrescura(ctx, fila && fila.actualizado, fila && fila.intento, () => renovarSemana(env, desde));
+  const nueva = await segunFrescura(ctx, fila && fila.actualizado, fila && fila.intento, () => renovarSemana(env, desde), frescura);
   if (nueva) fila = nueva;
   if (!fila || !fila.salida) return sinDatos();
   return json({ ...fila.salida, actualizado: fila.actualizado }, 200, { 'X-Actualizado': fila.actualizado });
@@ -284,7 +284,10 @@ async function rutaSemana(env, ctx) {
 export async function rutasApi(request, env, ctx, url) {
   if (request.method !== 'GET' && request.method !== 'HEAD') return json({ error: 'método' }, 405);
 
-  if (url.pathname === '/api/semana.json') return rutaSemana(env, ctx);
+  if (url.pathname === '/api/semana.json') return rutaSemana(env, ctx, lunesActual());
+  // La semana anterior ya está jugada: sólo cambia si la federación sube un
+  // acta con retraso, así que se renueva cada tres horas y no cada cuarto.
+  if (url.pathname === '/api/semana-anterior.json') return rutaSemana(env, ctx, lunesAnterior(), 3 * 60 * 60 * 1000);
 
   // Escudos de la federación servidos desde el propio dominio, para que la
   // portada pueda quitarles el fondo y mostrarlos en PNG.

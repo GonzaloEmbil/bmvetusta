@@ -5736,6 +5736,39 @@ body {
     display: none;
 }
 
+/* Separadores de la tira: «Semana pasada» (gris) delante de los resultados
+   de la semana anterior y «Esta semana» (morado del club) delante de la en
+   curso. Texto en vertical para ocupar lo mínimo. */
+.semana-sep {
+    flex: 0 0 30px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    background: #f3f3f0;
+    border-right: 1px solid #e3e3e3;
+    scroll-snap-align: start;
+}
+
+.semana-sep span {
+    writing-mode: vertical-rl;
+    transform: rotate(180deg);
+    font-size: 10px;
+    font-weight: 800;
+    letter-spacing: 1.6px;
+    text-transform: uppercase;
+    white-space: nowrap;
+    color: #8a8a8a;
+}
+
+.semana-sep.actual {
+    background: #20247c;
+    border-right-color: #20247c;
+}
+
+.semana-sep.actual span {
+    color: #fff;
+}
+
 .home-semana-vacio {
     align-self: center;
     margin: 0;
