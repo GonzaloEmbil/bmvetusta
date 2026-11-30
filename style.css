@@ -3617,6 +3617,23 @@ body {
     padding: 30px 20px 50px;
 }
 
+/* Remate al final de cada noticia: línea, escudo y línea. Va como
+   pseudoelemento del artículo para que salga en todas las noticias (y en
+   las nuevas) sin tocar cada página. Las dos líneas son degradados planos
+   a cada lado, y dejan 16px de aire alrededor del escudo. El escudo es el
+   mismo archivo del header, que ya está en caché. */
+.news-article::after {
+    content: '';
+    display: block;
+    max-width: 560px;
+    height: 46px;
+    margin: 52px auto 0;
+    background:
+        url('src/assets/escudo.png') center / 44px 44px no-repeat,
+        linear-gradient(rgba(253, 237, 58, 0.4), rgba(253, 237, 58, 0.4)) left center / calc(50% - 38px) 1.5px no-repeat,
+        linear-gradient(rgba(253, 237, 58, 0.4), rgba(253, 237, 58, 0.4)) right center / calc(50% - 38px) 1.5px no-repeat;
+}
+
 .news-article-header {
     display: flex;
     justify-content: space-between;
