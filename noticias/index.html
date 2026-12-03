@@ -14,7 +14,7 @@
     <link rel="icon" type="image/png" sizes="192x192" href="../src/assets/favicon.png">
     <link rel="icon" type="image/png" sizes="128x128" href="../src/assets/favicon-128.png">
     <link rel="apple-touch-icon" href="../src/assets/apple-touch-icon.png">
-    <link rel="stylesheet" href="../style.css?v=campana-91">
+    <link rel="stylesheet" href="../style.css?v=campana-92">
 </head>
 <body>
     <!-- Google Tag Manager (noscript) -->
@@ -76,6 +76,23 @@
     <main class="main-content">
         <section class="news-section">
             <h1 class="news-section-title">Noticias</h1>
+            <!-- Filtro por sección (la pastilla de cada noticia). Oculta las
+                 tarjetas que no son de la sección elegida (script.js); una
+                 noticia con dos secciones sale en las dos. La elección va en
+                 la dirección (#primer-equipo, #cantera, #club) para poder
+                 enlazarla. -->
+            <div class="noticias-filtro desplegable">
+                <label class="desplegable-etiqueta" for="seccion-select">Sección</label>
+                <div class="desplegable-caja">
+                    <select id="seccion-select" class="desplegable-select">
+                        <option value="" selected>Todas</option>
+                        <option value="primer-equipo">Primer equipo</option>
+                        <option value="cantera">Cantera</option>
+                        <option value="club">Club</option>
+                    </select>
+                    <svg class="desplegable-flecha" viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>
+                </div>
+            </div>
             <div class="news-grid">
                 <!-- Noticia 1 (más nueva) - Crónica Maravillas -->
                 <a href="./derrota-maravillas-2026-11-28.html" class="news-card">
@@ -965,6 +982,6 @@
         </div>
     </footer>
 
-    <script data-cfasync="false" src="../script.js?v=campana-91"></script>
+    <script data-cfasync="false" src="../script.js?v=campana-92"></script>
 </body>
 </html>
