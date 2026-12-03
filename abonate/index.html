@@ -15,7 +15,7 @@
     <link rel="icon" type="image/png" sizes="192x192" href="../src/assets/favicon.png">
     <link rel="icon" type="image/png" sizes="128x128" href="../src/assets/favicon-128.png">
     <link rel="apple-touch-icon" href="../src/assets/apple-touch-icon.png">
-    <link rel="stylesheet" href="../style.css?v=campana-97">
+    <link rel="stylesheet" href="../style.css?v=campana-98">
     <!-- Open Graph: el enlace se va a compartir en redes, que salga el cartel -->
     <meta property="og:type" content="website">
     <meta property="og:title" content="Únete a la #FamiliaVetusta · Campaña de abonados 2026/2027">
@@ -110,17 +110,24 @@
                     </a>
                 </figure>
 
-                <!-- Animación del carnet. Sin controles, en bucle y sin sonido:
-                     se ve como una imagen animada, no como un vídeo que haya
-                     que reproducir. No se descarga hasta que asoma en pantalla
-                     (data-src); mientras, y para quien tenga activado reducir
-                     movimiento, se ve el fotograma fijo del anverso. -->
-                <div class="abono-anim">
-                    <video class="anim-auto" muted loop playsinline preload="none"
-                           poster="../src/assets/animacioncarnet2627.jpg"
-                           data-src="../src/assets/animacioncarnet2627.mp4"
-                           disablepictureinpicture disableremoteplayback
-                           aria-label="Animación del carnet de abonado de la temporada 2026/2027"></video>
+                <!-- Carnet de abonado en 3D. Se gira arrastrándolo con el ratón
+                     o el dedo; si nadie lo toca, gira solo despacio. Las caras
+                     son dos imágenes que genera scripts/carnet/render.mjs. -->
+                <div class="abono-anim carnet3d">
+                    <svg class="carnet3d-garras" viewBox="0 0 120 120" aria-hidden="true"><path d="M22.5 73.5Q46.8 54.5 73.5 22.5Q51.7 39 22.5 73.5ZM27.1 94.9Q58.6 68.7 94.9 27.1Q66.8 49.9 27.1 94.9ZM40.1 107.9Q71.6 81.7 107.9 40.1Q79.8 62.9 40.1 107.9ZM61.5 112.5Q85.8 93.5 112.5 61.5Q90.7 78 61.5 112.5Z"/></svg>
+                    <p class="carnet3d-titulo"><span>Club Balonmano Vetusta</span><span>Temporada</span><strong>2026 / 2027</strong></p>
+                    <div class="carnet3d-escena" tabindex="0" role="img" aria-label="Carnet de abonado/a de la temporada 2026/2027. Arrástralo o usa las flechas del teclado para girarlo.">
+                        <div class="carnet3d-tarjeta">
+                            <span class="carnet3d-canto" style="--z: -1"></span>
+                            <span class="carnet3d-canto" style="--z: -0.5"></span>
+                            <span class="carnet3d-canto" style="--z: 0"></span>
+                            <span class="carnet3d-canto" style="--z: 0.5"></span>
+                            <span class="carnet3d-canto" style="--z: 1"></span>
+                            <span class="carnet3d-cara carnet3d-frente"><img src="../src/assets/carnet/anverso-2627.webp" alt="" width="720" height="1142" decoding="async" draggable="false"><span class="carnet3d-brillo"></span></span>
+                            <span class="carnet3d-cara carnet3d-dorso"><img src="../src/assets/carnet/reverso-2627.webp" alt="" width="720" height="1142" decoding="async" draggable="false"><span class="carnet3d-brillo"></span></span>
+                        </div>
+                    </div>
+                    <p class="carnet3d-pista" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M4.5 12a7.5 7.5 0 0 1 13.2-4.9M19.5 12a7.5 7.5 0 0 1-13.2 4.9"/><path d="M18.4 3v4.6h-4.6M5.6 21v-4.6h4.6"/></svg>Arrastra para girarlo</p>
                 </div>
             </div>
 
@@ -163,7 +170,7 @@
         </div>
     </footer>
 
-    <script data-cfasync="false" src="../script.js?v=campana-97"></script>
+    <script data-cfasync="false" src="../script.js?v=campana-98"></script>
     <script>
     // Escritorio ancho (>= 1200px): tríptico que cabe entero en la primera
     // pantalla. Animación del carnet | botón + vídeo | cartel, los tres

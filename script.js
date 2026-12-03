@@ -1928,102 +1928,178 @@ document.addEventListener('DOMContentLoaded', function() {
     }
 });
 
-// Animaciones que se comportan como una imagen animada (el carnet de abonado):
-// sin sonido, en bucle y sin controles. El archivo no se descarga hasta que
-// la animación está a punto de verse —en la portada queda lejos, junto al
-// mapa de la liga—, y se pausa al salir de pantalla
-// para no gastar batería. Se anima también con «Reducir movimiento» activado
-// en el sistema: así lo ha decidido el club para la campaña de abonados.
+// Carnet de abonado en 3D (portada y ABÓNATE). Se gira arrastrándolo con el
+// ratón o el dedo, en cualquier dirección; al soltarlo sigue un poco por
+// inercia y, si nadie lo toca durante unos segundos, gira solo despacio para
+// enseñar las dos caras. Con el teclado, las flechas lo giran. Sólo se anima
+// mientras está en pantalla, para no gastar batería. Se anima también con
+// «Reducir movimiento» activado en el sistema: así lo decidió el club para
+// la campaña de abonados.
 (function () {
-    var videos = document.querySelectorAll('video.anim-auto');
-    if (!videos.length) return;
+    var carnets = document.querySelectorAll('.carnet3d');
+    if (!carnets.length) return;
 
-    var aLaVista = [];        // los que están en pantalla (o a punto)
-    var esperandoToque = false;
+    var GRADOS_POR_PX = 0.45;   // sensibilidad del arrastre
+    var GIRO_SOLO = 0.024;      // grados por milisegundo (24°/s) cuando gira solo
+    var ESPERA = 2500;          // ms sin tocarlo antes de que vuelva a girar solo
+    var ROCE = 0.004;           // la inercia se apaga en torno a un segundo
+    var INCLINACION = -6;       // inclinación de reposo, en grados
+    var RAD = Math.PI / 180;
 
-    // Descarga: el archivo se pide antes de que se vea, para que esté listo.
-    function cargar(v) {
-        if (v.getAttribute('src')) return;
-        v.preload = 'auto';
-        v.src = v.dataset.src;
+    // Ángulo equivalente entre -180 y 180, para volver por el camino corto.
+    function corto(a) {
+        a = ((a + 180) % 360 + 360) % 360 - 180;
+        return a;
     }
 
-    function arrancar(v) {
-        cargar(v);
-        v.muted = true;                  // sin esto los navegadores no dejan arrancarlo solo
-        if (!v.paused) return;
-        var p = v.play();
-        if (p && p.catch) p.catch(function () {
-            // El iPhone en modo de ahorro de batería (o con la reproducción
-            // automática desactivada) no deja arrancar un vídeo solo, pero sí
-            // dentro de un toque: se reintenta en el siguiente.
-            alSiguienteToque();
-        });
-    }
+    carnets.forEach(function (raiz) {
+        var tarjeta = raiz.querySelector('.carnet3d-tarjeta');
+        var escena = raiz.querySelector('.carnet3d-escena');
+        if (!tarjeta) return;
 
-    function reanudar() {
-        if (document.hidden) return;
-        aLaVista.forEach(arrancar);
-    }
+        var rx = INCLINACION, ry = -24;   // ángulos (grados)
+        var vx = 0, vy = 0;               // velocidades (grados/ms)
+        var sentido = 1;                  // hacia dónde gira solo: el del último arrastre
+        var arrastre = null;              // { id, x, y, t } mientras se arrastra
+        var ultimoToque = -Infinity;      // performance.now() del último toque
+        var visible = false, raf = 0, antes = 0;
 
-    function alSiguienteToque() {
-        if (esperandoToque) return;
-        esperandoToque = true;
-        function alTocar() {
-            esperandoToque = false;
-            document.removeEventListener('touchend', alTocar, true);
-            document.removeEventListener('click', alTocar, true);
-            reanudar();
+        function pintar() {
+            tarjeta.style.transform = 'rotateX(' + rx.toFixed(2) + 'deg) rotateY(' + ry.toFixed(2) + 'deg)';
+            raiz.style.setProperty('--brillo', (50 + Math.sin(ry * RAD) * 60 - Math.sin(rx * RAD) * 25).toFixed(1) + '%');
         }
-        document.addEventListener('touchend', alTocar, { capture: true, passive: true });
-        document.addEventListener('click', alTocar, true);
-    }
 
-    // Safari pausa los vídeos al cambiar de app, bloquear el móvil o volver
-    // a la página desde el historial, y al regresar no los reanuda; como la
-    // animación sigue en pantalla, el observador no vuelve a avisar y se
-    // quedaba congelada. Se reanudan aquí.
-    document.addEventListener('visibilitychange', reanudar);
-    window.addEventListener('pageshow', reanudar);
-    window.addEventListener('focus', reanudar);
+        function paso(t) {
+            raf = 0;
+            var dt = antes ? Math.min(t - antes, 50) : 16;
+            antes = t;
+            if (!arrastre) {
+                if (Math.abs(vx) + Math.abs(vy) > 0.003) {
+                    // Inercia tras soltarlo
+                    rx += vx * dt;
+                    ry += vy * dt;
+                    var f = Math.exp(-ROCE * dt);
+                    vx *= f;
+                    vy *= f;
+                } else {
+                    vx = vy = 0;
+                    var quieto = t - ultimoToque - ESPERA;
+                    if (quieto > 0) {
+                        // Gira solo. Arranca suave (rampa de 1,2 s) y la
+                        // inclinación vuelve poco a poco a la de reposo, con
+                        // un leve balanceo.
+                        var rampa = Math.min(1, quieto / 1200);
+                        ry += sentido * GIRO_SOLO * dt * rampa;
+                        rx = corto(rx);
+                        var meta = INCLINACION + Math.sin(t / 1700) * 4;
+                        rx += (meta - rx) * (1 - Math.exp(-dt / 700)) * rampa;
+                    }
+                }
+                ry = corto(ry);
+            }
+            pintar();
+            if (visible && !document.hidden) raf = requestAnimationFrame(paso);
+        }
 
-    videos.forEach(function (v) {
-        // Por si el bucle falla (algún Safari se para al final en vez de
-        // volver al principio).
-        v.addEventListener('ended', function () {
-            v.currentTime = 0;
-            if (aLaVista.indexOf(v) >= 0) arrancar(v);
+        function arrancar() {
+            if (!raf && visible && !document.hidden) {
+                antes = 0;
+                raf = requestAnimationFrame(paso);
+            }
+        }
+
+        function parar() {
+            if (raf) cancelAnimationFrame(raf);
+            raf = 0;
+        }
+
+        function tocar() {
+            ultimoToque = performance.now();
+            raiz.classList.add('carnet3d-tocado');
+        }
+
+        raiz.addEventListener('pointerdown', function (e) {
+            if (e.button > 0) return;
+            if (e.target.closest && e.target.closest('a')) return;   // el botón al ABÓNATE
+            if (arrastre && e.pointerId !== arrastre.id) return;     // un segundo dedo
+            arrastre = { id: e.pointerId, x: e.clientX, y: e.clientY, t: e.timeStamp };
+            vx = vy = 0;
+            ultimoToque = performance.now();
+            try { raiz.setPointerCapture(e.pointerId); } catch (err) {}
+            raiz.classList.add('carnet3d-agarrado');
+            // Mientras se arrastra, los iframes (el vídeo de YouTube de al lado)
+            // no reciben el ratón: si no, al pasar por encima se tragaban el
+            // soltar y la tarjeta se quedaba agarrada.
+            document.documentElement.classList.add('carnet3d-arrastrando');
+        });
+
+        raiz.addEventListener('pointermove', function (e) {
+            if (!arrastre || e.pointerId !== arrastre.id) return;
+            // Se soltó el botón sin que llegase el aviso (fuera de la ventana).
+            if (e.pointerType === 'mouse' && !e.buttons) { soltar(e); return; }
+            var dx = e.clientX - arrastre.x, dy = e.clientY - arrastre.y;
+            if (!dx && !dy) return;
+            var dt = Math.max(e.timeStamp - arrastre.t, 1);
+            // Boca abajo (inclinada más de 90°), el giro horizontal va al revés
+            // en pantalla; se invierte para que la tarjeta siga al dedo.
+            var giroY = dx * GRADOS_POR_PX * (Math.cos(rx * RAD) < 0 ? -1 : 1);
+            var giroX = -dy * GRADOS_POR_PX;
+            ry += giroY;
+            rx += giroX;
+            // Velocidad suavizada, para la inercia al soltar.
+            var k = Math.min(1, dt / 40);
+            vy = vy * (1 - k) + (giroY / dt) * k;
+            vx = vx * (1 - k) + (giroX / dt) * k;
+            if (Math.abs(dx) > 1) sentido = giroY > 0 ? 1 : -1;
+            arrastre.x = e.clientX;
+            arrastre.y = e.clientY;
+            arrastre.t = e.timeStamp;
+            tocar();
+            arrancar();
+        });
+
+        function soltar(e) {
+            if (!arrastre || e.pointerId !== arrastre.id) return;
+            // Si se quedó quieta antes de soltarla, no hay inercia.
+            if (e.type !== 'pointerup' || e.timeStamp - arrastre.t > 90) vx = vy = 0;
+            var MAX = 1.5;
+            vx = Math.max(-MAX, Math.min(MAX, vx));
+            vy = Math.max(-MAX, Math.min(MAX, vy));
+            arrastre = null;
+            ultimoToque = performance.now();
+            raiz.classList.remove('carnet3d-agarrado');
+            document.documentElement.classList.remove('carnet3d-arrastrando');
+        }
+        raiz.addEventListener('pointerup', soltar);
+        raiz.addEventListener('pointercancel', soltar);
+        raiz.addEventListener('lostpointercapture', soltar);
+
+        // Teclado: cada flecha da un impulso de unos 15°.
+        if (escena) escena.addEventListener('keydown', function (e) {
+            var impulso = 15 * ROCE;
+            if (e.key === 'ArrowLeft') vy -= impulso;
+            else if (e.key === 'ArrowRight') vy += impulso;
+            else if (e.key === 'ArrowUp') vx += impulso;
+            else if (e.key === 'ArrowDown') vx -= impulso;
+            else return;
+            e.preventDefault();
+            tocar();
+            arrancar();
+        });
+
+        pintar();
+
+        if ('IntersectionObserver' in window) {
+            new IntersectionObserver(function (entradas) {
+                visible = entradas[entradas.length - 1].isIntersecting;
+                if (visible) arrancar(); else parar();
+            }, { rootMargin: '100px 0px' }).observe(raiz);
+        } else {
+            visible = true;
+            arrancar();
+        }
+        document.addEventListener('visibilitychange', function () {
+            if (document.hidden) parar(); else arrancar();
         });
     });
-
-    if (!('IntersectionObserver' in window)) {
-        videos.forEach(function (v) { aLaVista.push(v); arrancar(v); });
-        return;
-    }
-    // Dos observadores: uno descarga el vídeo cuando está a 300 px de verse y
-    // otro lo arranca sólo cuando ya asoma en pantalla. El iPhone no deja
-    // arrancar solo un vídeo que aún no se ve (rechaza el play()), y como el
-    // de la portada se pedía 300 px antes, se quedaba quieto hasta tocar la
-    // pantalla. Con varios umbrales, el de visibilidad avisa varias veces
-    // mientras el vídeo entra, y cada aviso es un nuevo intento.
-    // Un vídeo oculto con display:none nunca cruza el viewport, así que la
-    // versión que no toca en cada tamaño de pantalla no llega a descargarse.
-    var cerca = new IntersectionObserver(function (entradas) {
-        entradas.forEach(function (e) {
-            if (e.isIntersecting) { cargar(e.target); cerca.unobserve(e.target); }
-        });
-    }, { rootMargin: '300px 0px' });
-    var vista = new IntersectionObserver(function (entradas) {
-        entradas.forEach(function (e) {
-            var v = e.target, i = aLaVista.indexOf(v);
-            if (e.isIntersecting) {
-                if (i < 0) aLaVista.push(v);
-                arrancar(v);
-            } else {
-                if (i >= 0) aLaVista.splice(i, 1);
-                if (!v.paused) v.pause();
-            }
-        });
-    }, { threshold: [0, 0.25, 0.5, 0.75, 1] });
-    videos.forEach(function (v) { cerca.observe(v); vista.observe(v); });
 })();

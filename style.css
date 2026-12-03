@@ -4473,8 +4473,7 @@ body {
         transition: transform 0.2s;
     }
 
-    .home-poster-abajo:hover,
-    .home-anim-abajo:hover {
+    .home-poster-abajo:hover {
         transform: translateY(-2px);
     }
 
@@ -4493,24 +4492,15 @@ body {
     /* Media fila = (100% - 24px) / 2. A la altura del mapa (media × 5/4),
        un 9:16 mide media × 45/64 de ancho; el resto (media × 19/64) se
        reparte a los lados para centrarla. Los porcentajes de los márgenes se
-       calculan sobre el ancho de la fila, igual que el del ancho. El recuadro
-       es el propio vídeo: rellenar el resto con un negro dejaba ver el borde,
-       porque cada navegador pinta el negro del vídeo un poco distinto. */
+       calculan sobre el ancho de la fila, igual que el del ancho. Dentro va
+       el carnet 3D (.carnet3d, más abajo). */
     .home-anim-abajo {
         width: calc((100% - 24px) / 2 * 45 / 64);
         margin: 0 calc((100% - 24px) / 2 * 19 / 128);
         aspect-ratio: 9 / 16;
         border-radius: 12px;
         overflow: hidden;
-        background: #0b0b0b;
         box-shadow: 0 6px 18px rgba(0,0,0,0.28);
-    }
-
-    .home-anim-abajo video {
-        display: block;
-        width: 100%;
-        height: 100%;
-        object-fit: cover;
     }
 }
 
@@ -4546,8 +4536,8 @@ body {
         box-shadow: 0 6px 18px rgba(0,0,0,0.28);
     }
 
-    /* La animación del carnet, debajo del mapa y con su mismo ancho. Lleva
-       al ABÓNATE. El fondo casi negro evita un recuadro claro mientras carga. */
+    /* El carnet 3D, debajo del mapa y con su mismo ancho. Su botón lleva al
+       ABÓNATE. */
     .home-anim-abajo {
         display: block;
         width: 90%;
@@ -4556,14 +4546,6 @@ body {
         aspect-ratio: 9 / 16;
         border-radius: 12px;
         overflow: hidden;
-        background: #0b0b0b;
-    }
-
-    .home-anim-abajo video {
-        display: block;
-        width: 100%;
-        height: 100%;
-        object-fit: cover;
     }
 
     .home-tournament-stack {
@@ -5629,9 +5611,9 @@ body {
 
 
 
-/* Animación del carnet. Vertical (9:16): en móvil va debajo del cartel y
-   del mismo ancho; en escritorio la rejilla la sube encima del vídeo. El
-   fondo casi negro evita un recuadro claro mientras carga. */
+/* Carnet 3D. Vertical (9:16): en móvil va debajo del cartel y del mismo
+   ancho; en escritorio la rejilla la sube encima del vídeo. El contenido es
+   el de .carnet3d, más abajo. */
 .abono-anim {
     width: 100%;
     max-width: 360px;
@@ -5639,14 +5621,235 @@ body {
     aspect-ratio: 9 / 16;
     border-radius: 14px;
     overflow: hidden;
-    background: #0b0b0b;
 }
 
-.abono-anim video {
+/* ── Carnet de abonado en 3D (portada y ABÓNATE) ──
+   Cada página da el tamaño del recuadro (9:16); dentro, todo se mide en
+   unidades del propio recuadro (1cqi = 1% de su ancho), así que se ve igual
+   a cualquier tamaño. La tarjeta son dos imágenes espalda con espalda
+   (anverso y reverso, de scripts/carnet/render.mjs) con cinco láminas entre
+   ellas que hacen de canto cuando se ve de perfil. La gira script.js. */
+.carnet3d {
+    position: relative;
+    container-type: size;
+    background:
+        radial-gradient(60% 34% at 50% 53%, rgba(253, 237, 58, 0.09), rgba(253, 237, 58, 0)),
+        linear-gradient(180deg, #1b1b1b 0%, #0a0a0a 100%);
+    color: #fff;
+    font-family: 'Inter', Arial, sans-serif;
+    text-align: center;
+    cursor: grab;
+    user-select: none;
+    -webkit-user-select: none;
+    -webkit-touch-callout: none;
+    -webkit-tap-highlight-color: transparent;
+    /* Al deslizar en vertical, la página se sigue moviendo; al deslizar en
+       horizontal se gira la tarjeta, y una vez empezado el giro, en
+       cualquier dirección. */
+    touch-action: pan-y;
+}
+
+.carnet3d.carnet3d-agarrado {
+    cursor: grabbing;
+}
+
+/* Mientras se arrastra la tarjeta, los iframes no se quedan con el ratón. */
+.carnet3d-arrastrando iframe {
+    pointer-events: none;
+}
+
+.carnet3d-garras {
+    position: absolute;
+    top: 8cqi;
+    left: -4cqi;
+    width: 38cqi;
+    height: 38cqi;
+    fill: #FDED3A;
+    opacity: 0.09;
+    pointer-events: none;
+}
+
+.carnet3d-titulo {
+    position: absolute;
+    top: 9cqi;
+    left: 0;
+    right: 0;
+    margin: 0;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    line-height: 1.15;
+    pointer-events: none;
+}
+
+/* El margen negativo compensa el espaciado que queda tras la última letra,
+   para que el texto quede centrado de verdad. */
+.carnet3d-titulo span {
+    font-size: 2.7cqi;
+    font-weight: 800;
+    letter-spacing: 0.9cqi;
+    margin-right: -0.9cqi;
+    text-transform: uppercase;
+    color: #9a9a9a;
+}
+
+.carnet3d-titulo span + span {
+    margin-top: 2.4cqi;
+    font-size: 4cqi;
+    font-weight: 900;
+    letter-spacing: 1.4cqi;
+    margin-right: -1.4cqi;
+    color: #fff;
+}
+
+.carnet3d-titulo strong {
+    margin-top: 0.6cqi;
+    font-size: 8.4cqi;
+    font-weight: 900;
+    color: #FDED3A;
+}
+
+/* La escena mide lo mismo que la tarjeta y la centra a 94cqi del borde de
+   arriba. La perspectiva, proporcional al recuadro, deforma lo mismo a
+   cualquier tamaño. */
+.carnet3d-escena {
+    position: absolute;
+    top: 48cqi;
+    left: 21cqi;
+    width: 58cqi;
+    height: 92cqi;
+    perspective: 260cqi;
+    border-radius: 3.2cqi;
+    outline: none;
+}
+
+.carnet3d-escena:focus-visible {
+    outline: 2px solid #FDED3A;
+    outline-offset: 4cqi;
+}
+
+.carnet3d-tarjeta {
+    position: relative;
+    width: 100%;
+    height: 100%;
+    transform-style: preserve-3d;
+    transform: rotateX(-6deg) rotateY(-24deg);
+    will-change: transform;
+}
+
+.carnet3d-cara,
+.carnet3d-canto {
+    position: absolute;
+    inset: 0;
+    border-radius: 3.2cqi;
+}
+
+/* Grosor total 0,8cqi: el de un carnet de verdad a esta escala. */
+.carnet3d-canto {
+    background: #4a4a4a;
+    transform: translateZ(calc(var(--z) * 0.35cqi));
+}
+
+.carnet3d-cara {
+    display: block;
+    overflow: hidden;
+    background: #111;
+    -webkit-backface-visibility: hidden;
+    backface-visibility: hidden;
+    box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.07);
+    transform: translateZ(0.4cqi);
+}
+
+.carnet3d-dorso {
+    background: #f4f4f4;
+    transform: rotateY(180deg) translateZ(0.4cqi);
+}
+
+.carnet3d-cara img {
     display: block;
     width: 100%;
     height: 100%;
     object-fit: cover;
+    pointer-events: none;
+    -webkit-user-drag: none;
+}
+
+/* Reflejo que cruza la tarjeta según el ángulo (--brillo lo pone el
+   script). Con un fondo tres veces más ancho que la cara, la posición va de
+   fuera por la derecha (0%) a fuera por la izquierda (100%). */
+.carnet3d-brillo {
+    position: absolute;
+    inset: 0;
+    background: linear-gradient(110deg, rgba(255, 255, 255, 0) 42%, rgba(255, 255, 255, 0.17) 50%, rgba(255, 255, 255, 0) 58%);
+    background-size: 300% 100%;
+    background-position: var(--brillo, 50%) 0;
+    pointer-events: none;
+}
+
+.carnet3d-pista {
+    position: absolute;
+    left: 0;
+    right: 0;
+    bottom: 14cqi;
+    margin: 0;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 1.6cqi;
+    font-size: clamp(11px, 3.1cqi, 14px);
+    font-weight: 600;
+    color: rgba(255, 255, 255, 0.62);
+    pointer-events: none;
+    transition: opacity 0.5s;
+}
+
+.carnet3d-pista svg {
+    width: 1.3em;
+    height: 1.3em;
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 2;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+}
+
+/* En cuanto alguien la gira, ya sabe hacerlo: el aviso se va. */
+.carnet3d-tocado .carnet3d-pista {
+    opacity: 0;
+}
+
+/* En la portada, el botón al ABÓNATE va abajo y el aviso, encima. */
+.carnet3d-cta {
+    position: absolute;
+    left: 50%;
+    bottom: 8cqi;
+    transform: translateX(-50%);
+    padding: 0.85em 1.8em;
+    border-radius: 999px;
+    background: #FDED3A;
+    color: #000;
+    font-size: clamp(12px, 3.6cqi, 16px);
+    font-weight: 800;
+    letter-spacing: 0.06em;
+    line-height: 1.2;
+    text-transform: uppercase;
+    text-decoration: none;
+    white-space: nowrap;
+    cursor: pointer;
+    transition: background-color 0.2s;
+}
+
+.carnet3d-cta:hover {
+    background: #fff;
+}
+
+.carnet3d-cta:focus-visible {
+    outline: 2px solid #fff;
+    outline-offset: 3px;
+}
+
+.home-anim-abajo .carnet3d-pista {
+    bottom: 22cqi;
 }
 
 /* ── Tablet y escritorio: ajustes comunes; la colocación va más abajo ── */
