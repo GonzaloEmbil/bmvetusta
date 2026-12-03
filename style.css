@@ -6422,36 +6422,100 @@ body {
     }
 }
 
-/* Escritorio ancho: las tres cajas de noticias, una encima de otra, en la
-   columna de la izquierda, y el carrusel principal a toda la altura en la
-   de la derecha. La altura total la fija el JS (el carrusel de equipos ha de
-   empezar en el borde inferior de la ventana); las cajas se la reparten a
-   partes iguales. */
+/* Escritorio ancho: el carrusel principal a toda la altura a la izquierda y,
+   a la derecha, el vídeo de la campaña de abonados (16:9, arriba) con las
+   tres cajas de noticias debajo, una encima de otra. La altura total la fija
+   el JS (el carrusel de equipos ha de empezar en el borde inferior de la
+   ventana): el vídeo toma la suya y las cajas se reparten el resto. */
 @media (min-width: 1280px) {
     .fold-row {
-        grid-template-rows: minmax(0, 1fr);
-    }
-
-    .fold-row > .tag-carousels {
-        grid-column: 1;
-        grid-row: 1;
-        flex-direction: column;
+        grid-template-columns: minmax(0, 1fr) var(--map-col);
+        grid-template-rows: auto minmax(0, 1fr);
     }
 
     .fold-row > .news-carousel-section {
-        grid-column: 2;
-        grid-row: 1;
+        grid-column: 1;
+        grid-row: 1 / 3;
     }
 
-    /* Las cajas miden de 400 a 560px de ancho según la pantalla: la foto y
-       el titular crecen con ellas (cqi = 1% del ancho de la caja) para no
-       dejar media caja vacía en las pantallas grandes. */
+    .fold-row > .home-tournament-stack {
+        display: block;
+        grid-column: 2;
+        grid-row: 1;
+        min-width: 0;
+    }
+
+    .fold-row > .home-tournament-stack .home-video {
+        display: block;
+        width: 100%;
+        aspect-ratio: 16 / 9;
+        border-radius: 12px;
+    }
+
+    .fold-row > .home-tournament-stack .home-video iframe {
+        display: block;
+        width: 100%;
+        height: 100%;
+        border: 0;
+        border-radius: 12px;
+    }
+
+    .fold-row > .tag-carousels {
+        grid-column: 2;
+        grid-row: 2;
+        flex-direction: column;
+    }
+
+    /* Cada caja es contenedor de ancho y de alto: según lo que mida en la
+       pantalla (de unos 50px en un portátil bajo a 120px en una grande) se
+       compacta sola, más abajo. */
+    .fold-row > .tag-carousels .tag-carousel-track {
+        container-type: size;
+    }
+
+    /* La foto, proporcionada a la caja: como mucho 1,5 veces su alto y el
+       42% de su ancho (cqh/cqi = 1% del alto/ancho de la caja). */
     .fold-row > .tag-carousels .tag-card-thumb {
-        width: clamp(140px, 42%, 260px);
+        width: clamp(64px, min(42cqi, 150cqh), 260px);
     }
 
     .fold-row > .tag-carousels .tag-carousel-track .tag-card-title {
         font-size: clamp(0.9rem, 3.2cqi, 1.15rem);
+    }
+
+    /* Cajas bajas: fuera la fecha y el titular a dos líneas. */
+    @container (max-height: 115px) {
+        .tag-card-fecha {
+            display: none;
+        }
+
+        .fold-row > .tag-carousels .tag-carousel-track .tag-card-title {
+            -webkit-line-clamp: 2;
+        }
+    }
+
+    /* Muy bajas (portátiles de poca altura): sólo el titular, algo menor. */
+    @container (max-height: 80px) {
+        .tag-card-body {
+            padding-top: 6px;
+            padding-bottom: 6px;
+        }
+
+        .tag-card-body .news-tag {
+            display: none;
+        }
+
+        .fold-row > .tag-carousels .tag-carousel-track .tag-card-title {
+            font-size: 0.85rem;
+        }
+    }
+
+    /* Mínimas (una línea de alto): el titular en una sola, con «…». */
+    @container (max-height: 50px) {
+        .fold-row > .tag-carousels .tag-carousel-track .tag-card-title {
+            font-size: 0.8rem;
+            -webkit-line-clamp: 1;
+        }
     }
 }
 
