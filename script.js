@@ -1586,7 +1586,7 @@ document.addEventListener('DOMContentLoaded', function() {
     // se pueda enlazar y para que recargar no la pierda; sin nada en la
     // dirección se ve la temporada marcada en el HTML (aria-selected).
     (function selectorTemporadas() {
-        var select = document.querySelector('.temporada-select');
+        var select = document.getElementById('temporada-select');
         if (!select) return;
         var rejillas = Array.prototype.slice.call(document.querySelectorAll('.equipos-grid[data-temporada]'));
         function mostrar(t, guardar) {
@@ -1601,6 +1601,41 @@ document.addEventListener('DOMContentLoaded', function() {
         // La de la dirección si la hay; si no, la marcada en el HTML. Al volver
         // atrás, algunos navegadores restauran el desplegable: se respeta.
         if (!mostrar(location.hash.slice(1), false)) mostrar(select.value, false);
+    })();
+
+    // ── Filtro por sección de Noticias ──
+    // Cada tarjeta lleva la pastilla de su sección (news-tag-primer-equipo,
+    // -cantera, -club); se ocultan las que no la tienen. Vacío = todas.
+    (function filtroSecciones() {
+        var select = document.getElementById('seccion-select');
+        var rejilla = document.querySelector('.news-grid');
+        if (!select || !rejilla) return;
+        var tarjetas = Array.prototype.slice.call(rejilla.querySelectorAll('.news-card'));
+        var vacio = document.createElement('p');
+        vacio.className = 'noticias-vacio';
+        vacio.textContent = 'No hay noticias de esta sección.';
+        vacio.hidden = true;
+        rejilla.appendChild(vacio);
+        function filtrar(seccion, guardar) {
+            var valida = Array.prototype.some.call(select.options, function(o) { return o.value === seccion; });
+            if (!valida) return false;
+            select.value = seccion;
+            var vistas = 0;
+            tarjetas.forEach(function(t) {
+                var toca = !seccion || !!t.querySelector('.news-tag-' + seccion);
+                t.hidden = !toca;
+                if (toca) vistas++;
+            });
+            vacio.hidden = vistas > 0;
+            if (guardar && history.replaceState) {
+                history.replaceState(null, '', seccion ? '#' + seccion : location.pathname + location.search);
+            }
+            return true;
+        }
+        select.addEventListener('change', function() { filtrar(select.value, true); });
+        // Un enlace a otra sección desde esta misma página sólo cambia el #.
+        window.addEventListener('hashchange', function() { filtrar(location.hash.slice(1), false); });
+        if (!filtrar(location.hash.slice(1), false)) filtrar(select.value, false);
     })();
 
     // ── Banner del próximo partido ──
