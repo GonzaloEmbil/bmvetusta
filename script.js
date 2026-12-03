@@ -1868,8 +1868,8 @@ document.addEventListener('DOMContentLoaded', function() {
 
 // Animaciones que se comportan como una imagen animada (el carnet de abonado):
 // sin sonido, en bucle y sin controles. El archivo no se descarga hasta que
-// la animación está a punto de verse —en móvil suele quedar lejos, y en
-// escritorio la de la portada ni se muestra—, y se pausa al salir de pantalla
+// la animación está a punto de verse —la de abajo suele quedar lejos, y la de
+// arriba en móvil ni se muestra—, y se pausa al salir de pantalla
 // para no gastar batería. Se anima también con «Reducir movimiento» activado
 // en el sistema: así lo ha decidido el club para la campaña de abonados.
 (function () {
