@@ -4407,7 +4407,6 @@ body {
    la portada: en escritorio va la animación y en móvil el vídeo. El mapa de
    la liga va abajo, entre los goleadores y Prensa. */
 .home-video,
-.home-anim-arriba,
 .home-poster-abajo,
 .home-anim-abajo {
     display: none;
@@ -4620,10 +4619,12 @@ body {
     }
 }
 
-/* Desktop: the fold row is a grid — the card animation spanning both rows
-   on the left | main carousel with the three tag mini-carousels in a row
-   beneath it. Grid replaces the old absolute positioning + JS height sync:
-   the columns match heights natively. */
+/* Desktop: the fold row is a grid. From 1280px: the three tag
+   mini-carousels stacked on the left | the main carousel at full height on
+   the right (see the min-width:1280px block further down). Narrower laptops:
+   the main carousel with the three tag boxes in a row beneath it. Grid
+   replaces the old absolute positioning + JS height sync: the columns match
+   heights natively. */
 @media (min-width: 769px) {
     .fold-row {
         --fold-pad: 40px;
@@ -4676,17 +4677,13 @@ body {
     }
 
     /* Narrow laptops: two content columns would squeeze the main carousel
-       to a sliver, so drop the animation; the carousel takes the first
-       column (the arrow rule above still gives the same 10px gap). */
+       to a sliver, so it takes the only column with the tag boxes in a row
+       beneath it (the arrow rule above still gives the same 10px gap). */
     @media (max-width: 1279px) {
         .fold-row {
             --fold-pad: 24px;
             --fold-gap: 16px;
             grid-template-columns: minmax(0, 1fr) var(--arrow-col);
-        }
-
-        .fold-row > .home-tournament-stack {
-            display: none;
         }
     }
 
@@ -4761,21 +4758,13 @@ body {
         }
     }
 
-    /* Explicit placement: the animation on the left spanning both rows, the
-       main card and, under it, the tag row in the middle column; the arrow
-       slot on the right is filled by an absolutely-positioned button. */
-    .fold-row > .news-carousel-section { grid-column: 2; grid-row: 1; }
-    .fold-row > .tag-carousels { grid-column: 2; grid-row: 2; }
-    .fold-row > .home-tournament-stack { grid-column: 1; grid-row: 1 / 3; }
-
-    /* Narrow laptops (no animation column): the carousel and the tag row
-       take the first column. After the placement above so it wins. */
-    @media (max-width: 1279px) {
-        .fold-row > .news-carousel-section,
-        .fold-row > .tag-carousels {
-            grid-column: 1;
-        }
-    }
+    /* Explicit placement, narrow laptops first: the main card and, under it,
+       the tag row. From 1280px the tags move to the left column (see the
+       min-width:1280px block further down). The stack only holds the mobile
+       campaign video, so on desktop it is out of the grid. */
+    .fold-row > .news-carousel-section { grid-column: 1; grid-row: 1; }
+    .fold-row > .tag-carousels { grid-column: 1; grid-row: 2; }
+    .fold-row > .home-tournament-stack { display: none; }
 
     /* The three tag boxes side by side, lined up with the main card: the
        margin skips the prev arrow and its 10px gap, which sit in the same
@@ -4804,43 +4793,6 @@ body {
         margin: 0;
         padding: 0;
         min-width: 0;
-    }
-
-    /* The animation is absolutely positioned inside its grid cell so its
-       natural height (720 x 1280) doesn't force the row taller than the
-       above-fold allows; it takes the height the carousel column settles on
-       and, being 9:16, its width follows, centred in the column. */
-    .fold-row > .home-tournament-stack {
-        position: relative;
-        min-height: 0;
-        overflow: hidden;
-    }
-
-    .fold-row > .home-tournament-stack .home-anim-arriba {
-        display: block;
-        position: absolute;
-        top: 0;
-        bottom: 0;
-        left: 50%;
-        transform: translateX(-50%);
-        aspect-ratio: 9 / 16;
-        max-width: 100%;
-        border-radius: 12px;
-        overflow: hidden;
-        background: #0b0b0b;
-        box-shadow: 0 6px 18px rgba(0,0,0,0.28);
-        transition: transform 0.2s;
-    }
-
-    .fold-row > .home-tournament-stack .home-anim-arriba:hover {
-        transform: translate(-50%, -2px);
-    }
-
-    .fold-row > .home-tournament-stack .home-anim-arriba video {
-        display: block;
-        width: 100%;
-        height: 100%;
-        object-fit: cover;
     }
 
     .home-tournament-banner {
@@ -5841,17 +5793,17 @@ body {
     display: none;
 }
 
-/* Separadores de la tira: «Esta semana» (morado del club) abre la tira,
-   delante de la en curso, y «Semana pasada» (gris) va después, delante de
-   los resultados de la semana anterior. Texto en vertical para ocupar lo
-   mínimo. */
+/* Separadores de la tira: «Esta semana» abre la tira, delante de la en
+   curso, y «Semana pasada» va después, delante de los resultados de la
+   anterior. Los dos en el morado del club, con el texto en vertical y en dos
+   líneas: en una sola («SEMANA PASADA») no cabía en los 104px de la tira. */
 .semana-sep {
-    flex: 0 0 30px;
+    flex: 0 0 34px;
     display: flex;
     align-items: center;
     justify-content: center;
-    background: #f3f3f0;
-    border-right: 1px solid #e3e3e3;
+    background: #20247c;
+    border-right: 1px solid #20247c;
     scroll-snap-align: start;
 }
 
@@ -5860,18 +5812,11 @@ body {
     transform: rotate(180deg);
     font-size: 10px;
     font-weight: 800;
-    letter-spacing: 1.6px;
+    letter-spacing: 1.4px;
+    line-height: 1.25;
+    text-align: center;
     text-transform: uppercase;
     white-space: nowrap;
-    color: #8a8a8a;
-}
-
-.semana-sep.actual {
-    background: #20247c;
-    border-right-color: #20247c;
-}
-
-.semana-sep.actual span {
     color: #fff;
 }
 
@@ -6413,6 +6358,39 @@ body {
 @media (min-width: 769px) and (max-width: 1279px) {
     .fold-row {
         grid-template-columns: minmax(0, 1fr);
+    }
+}
+
+/* Escritorio ancho: las tres cajas de noticias, una encima de otra, en la
+   columna de la izquierda, y el carrusel principal a toda la altura en la
+   de la derecha. La altura total la fija el JS (el carrusel de equipos ha de
+   empezar en el borde inferior de la ventana); las cajas se la reparten a
+   partes iguales. */
+@media (min-width: 1280px) {
+    .fold-row {
+        grid-template-rows: minmax(0, 1fr);
+    }
+
+    .fold-row > .tag-carousels {
+        grid-column: 1;
+        grid-row: 1;
+        flex-direction: column;
+    }
+
+    .fold-row > .news-carousel-section {
+        grid-column: 2;
+        grid-row: 1;
+    }
+
+    /* Las cajas miden de 400 a 560px de ancho según la pantalla: la foto y
+       el titular crecen con ellas (cqi = 1% del ancho de la caja) para no
+       dejar media caja vacía en las pantallas grandes. */
+    .fold-row > .tag-carousels .tag-card-thumb {
+        width: clamp(140px, 42%, 260px);
+    }
+
+    .fold-row > .tag-carousels .tag-carousel-track .tag-card-title {
+        font-size: clamp(0.9rem, 3.2cqi, 1.15rem);
     }
 }
 
