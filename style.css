@@ -3335,10 +3335,55 @@ body {
     margin: 10px auto 50px;
 }
 
+/* Selector de temporada: dos pastillas, la elegida en amarillo. */
+.temporadas-selector {
+    display: flex;
+    justify-content: center;
+    gap: 6px;
+    width: max-content;
+    margin: -24px auto 40px;
+    padding: 5px;
+    background: #1b1b1b;
+    border: 1px solid #2c2c2c;
+    border-radius: 999px;
+}
+
+.temporada-btn {
+    padding: 9px 20px;
+    border: 0;
+    border-radius: 999px;
+    background: transparent;
+    color: #bdbdbd;
+    font: inherit;
+    font-size: 0.95rem;
+    font-weight: 700;
+    letter-spacing: 1px;
+    cursor: pointer;
+    transition: background-color 0.2s ease, color 0.2s ease;
+}
+
+.temporada-btn:hover {
+    color: #fff;
+}
+
+.temporada-btn[aria-selected="true"] {
+    background: #FDED3A;
+    color: #000;
+}
+
+.temporada-btn:focus-visible {
+    outline: 2px solid #FDED3A;
+    outline-offset: 2px;
+}
+
 .equipos-grid {
     display: grid;
     grid-template-columns: repeat(2, 1fr);
     gap: 40px;
+}
+
+.equipos-grid[hidden] {
+    display: none;
 }
 
 .equipo-card {
@@ -3437,6 +3482,15 @@ body {
     .equipos-grid {
         grid-template-columns: 1fr;
         gap: 25px;
+    }
+
+    .temporadas-selector {
+        margin: -30px auto 28px;
+    }
+
+    .temporada-btn {
+        padding: 8px 16px;
+        font-size: 0.9rem;
     }
 
     .equipo-card:hover {

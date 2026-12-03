@@ -1589,6 +1589,32 @@ document.addEventListener('DOMContentLoaded', function() {
         cargar();
     })();
 
+    // ── Página de Equipos: selector de temporada ──
+    // Cada temporada es una rejilla de tarjetas (data-temporada) y sólo se ve
+    // la elegida. La elección se guarda en la dirección (#2026-2027) para que
+    // se pueda enlazar y para que recargar no la pierda; sin nada en la
+    // dirección se ve la temporada marcada en el HTML (aria-selected).
+    (function selectorTemporadas() {
+        var selector = document.querySelector('.temporadas-selector');
+        if (!selector) return;
+        var botones = Array.prototype.slice.call(selector.querySelectorAll('.temporada-btn'));
+        var rejillas = Array.prototype.slice.call(document.querySelectorAll('.equipos-grid[data-temporada]'));
+        function mostrar(t, guardar) {
+            if (!botones.some(function(b) { return b.getAttribute('data-temporada') === t; })) return false;
+            botones.forEach(function(b) { b.setAttribute('aria-selected', String(b.getAttribute('data-temporada') === t)); });
+            rejillas.forEach(function(r) { r.hidden = r.getAttribute('data-temporada') !== t; });
+            if (guardar && history.replaceState) history.replaceState(null, '', '#' + t);
+            return true;
+        }
+        botones.forEach(function(b) {
+            b.addEventListener('click', function() { mostrar(b.getAttribute('data-temporada'), true); });
+        });
+        if (!mostrar(location.hash.slice(1), false)) {
+            var marcado = botones.filter(function(b) { return b.getAttribute('aria-selected') === 'true'; })[0] || botones[0];
+            mostrar(marcado.getAttribute('data-temporada'), false);
+        }
+    })();
+
     // ── Banner del próximo partido ──
     // Sólo existe en la portada. Ahí lo pinta la sección de categorías con el
     // próximo partido que ya viene en el paquete de Primera Nacional, así que
