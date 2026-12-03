@@ -1524,11 +1524,13 @@ document.addEventListener('DOMContentLoaded', function() {
                     (lugar ? '<div class="st-lugar" title="' + escapar(lugar) + '">' + escapar(lugar) + '</div>' : '') +
                 '</div>';
             }
-            var html = previos.length ? '<div class="semana-sep actual" aria-hidden="true"><span>Esta semana</span></div>' : '';
+            // Los rótulos van en dos líneas: en una sola no caben en la altura
+            // de la tira.
+            var html = previos.length ? '<div class="semana-sep" aria-hidden="true"><span>Esta<br>semana</span></div>' : '';
             html += partidos.length ? partidos.map(tarjeta).join('')
                 : '<p class="home-semana-vacio">Ningún equipo del club juega esta semana.</p>';
             if (previos.length) {
-                html += '<div class="semana-sep" aria-hidden="true"><span>Semana pasada</span></div>' + previos.map(tarjeta).join('');
+                html += '<div class="semana-sep" aria-hidden="true"><span>Semana<br>pasada</span></div>' + previos.map(tarjeta).join('');
             }
             lista.innerHTML = html;
             // Sin animación: la tira se abre al principio, en la semana en curso.
@@ -1865,8 +1867,8 @@ document.addEventListener('DOMContentLoaded', function() {
 
 // Animaciones que se comportan como una imagen animada (el carnet de abonado):
 // sin sonido, en bucle y sin controles. El archivo no se descarga hasta que
-// la animación está a punto de verse —la de abajo suele quedar lejos, y la de
-// arriba en móvil ni se muestra—, y se pausa al salir de pantalla
+// la animación está a punto de verse —en la portada queda lejos, junto al
+// mapa de la liga—, y se pausa al salir de pantalla
 // para no gastar batería. Se anima también con «Reducir movimiento» activado
 // en el sistema: así lo ha decidido el club para la campaña de abonados.
 (function () {
