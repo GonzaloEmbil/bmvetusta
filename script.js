@@ -1,3 +1,21 @@
+// Al recargar una página se vuelve arriba del todo, no a donde se estaba.
+// Sólo en la recarga: con atrás/adelante el navegador sigue devolviendo a la
+// posición de antes (útil al volver de una noticia a la lista). El modo
+// manual se deja puesto sólo hasta colocarse arriba; luego vuelve a 'auto'
+// para que las siguientes idas y vueltas funcionen como siempre.
+(function () {
+    if (!('scrollRestoration' in history)) return;
+    var nav = performance.getEntriesByType && performance.getEntriesByType('navigation')[0];
+    var recarga = nav ? nav.type === 'reload' : (performance.navigation && performance.navigation.type === 1);
+    if (!recarga) return;
+    history.scrollRestoration = 'manual';
+    window.scrollTo(0, 0);
+    window.addEventListener('load', function () {
+        window.scrollTo(0, 0);
+        setTimeout(function () { history.scrollRestoration = 'auto'; }, 0);
+    }, { once: true });
+})();
+
 // Cloudflare Rocket Loader, activo en la zona, vuelve a disparar
 // DOMContentLoaded y load cuando termina con los scripts que aún gestiona.
 // Este archivo ya no pasa por él (data-cfasync="false") y arranca solo, así
