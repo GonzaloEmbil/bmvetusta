@@ -1463,9 +1463,9 @@ document.addEventListener('DOMContentLoaded', function() {
         }
 
         // `j` es la semana en curso y `anterior` la pasada (o null si no ha
-        // llegado). La pasada va primero, con sus resultados; la tira se abre
-        // colocada al principio de la semana en curso y la flecha de la
-        // izquierda deja volver a la anterior.
+        // llegado). La en curso va primero, que es lo que se busca al entrar;
+        // la pasada, con sus resultados, sigue a la derecha y se llega a ella
+        // con la flecha de ese lado.
         function pintar(j, anterior) {
             // De mayor a menor categoría (orden = puesto del equipo en la
             // lista del club) y, a igual categoría, por fecha.
@@ -1524,19 +1524,16 @@ document.addEventListener('DOMContentLoaded', function() {
                     (lugar ? '<div class="st-lugar" title="' + escapar(lugar) + '">' + escapar(lugar) + '</div>' : '') +
                 '</div>';
             }
-            var html = '';
-            if (previos.length) {
-                html += '<div class="semana-sep" aria-hidden="true"><span>Semana pasada</span></div>' + previos.map(tarjeta).join('') +
-                    '<div class="semana-sep actual" aria-hidden="true"><span>Esta semana</span></div>';
-            }
+            var html = previos.length ? '<div class="semana-sep actual" aria-hidden="true"><span>Esta semana</span></div>' : '';
             html += partidos.length ? partidos.map(tarjeta).join('')
                 : '<p class="home-semana-vacio">Ningún equipo del club juega esta semana.</p>';
+            if (previos.length) {
+                html += '<div class="semana-sep" aria-hidden="true"><span>Semana pasada</span></div>' + previos.map(tarjeta).join('');
+            }
             lista.innerHTML = html;
-            // Sin animación: la tira aparece ya en la semana en curso.
+            // Sin animación: la tira se abre al principio, en la semana en curso.
             lista.style.scrollBehavior = 'auto';
             lista.scrollLeft = 0;
-            var sep = lista.querySelector('.semana-sep.actual');
-            if (sep) lista.scrollLeft = sep.getBoundingClientRect().left - lista.getBoundingClientRect().left;
             lista.style.scrollBehavior = '';
             cargarEscudos();
             actualizarDirectoTira();
