@@ -14,7 +14,7 @@
     <link rel="icon" type="image/png" sizes="192x192" href="src/assets/favicon.png">
     <link rel="icon" type="image/png" sizes="128x128" href="src/assets/favicon-128.png">
     <link rel="apple-touch-icon" href="src/assets/apple-touch-icon.png">
-    <link rel="stylesheet" href="style.css?v=campana-87">
+    <link rel="stylesheet" href="style.css?v=campana-88">
     <link rel="preload" href="src/assets/fonts/bebas-neue.woff2" as="font" type="font/woff2" crossorigin>
 </head>
 <body>
@@ -1678,9 +1678,9 @@
             </div>
         </section>
 
-        <!-- Entre la clasificación y Prensa: el mapa de la liga y el cartel de
-             abonados. En escritorio van los dos en fila; en móvil el cartel no
-             sale (en su lugar va la animación del carnet, abajo). -->
+        <!-- Entre la clasificación y Prensa: el mapa de la liga y la animación
+             del carnet de abonado. En escritorio van los dos en fila; en móvil,
+             uno debajo del otro. -->
         <div class="home-posters-row">
         <a href="./noticias/grupo-b-primera-nacional-2026-07-09.html" class="home-poster-abajo" aria-label="Grupo B de Primera Nacional 2026/2027">
             <picture>
@@ -1688,18 +1688,11 @@
                 <img loading="lazy" decoding="async" src="src/assets/mapaliga.png" alt="Grupo B de Primera Nacional 2026/2027">
             </picture>
         </a>
-        <a href="./abonate/" class="home-cartel-abonados" aria-label="Hazte abonado de la temporada 2026/2027">
-            <picture>
-                <source srcset="src/assets/cartel_abonados_2627.webp" type="image/webp">
-                <img loading="lazy" decoding="async" src="src/assets/cartel_abonados_2627.jpg" alt="Campaña de abonados 2026/2027 del Balonmano Vetusta">
-            </picture>
-        </a>
-
-        <!-- Animación del carnet de abonado, sólo en móvil y debajo del mapa.
-             Se ve como una imagen animada (sin sonido, en bucle, sin
-             controles) y no se descarga hasta que está a punto de verse; en
-             escritorio está oculta y no llega a descargarse. -->
-        <a href="./abonate/" class="home-anim-movil" aria-label="Hazte abonado de la temporada 2026/2027">
+        <!-- Animación del carnet de abonado, debajo del mapa en móvil y a su
+             lado en escritorio. Se ve como una imagen animada (sin sonido, en
+             bucle, sin controles) y no se descarga hasta que está a punto de
+             verse. -->
+        <a href="./abonate/" class="home-anim-abajo" aria-label="Hazte abonado de la temporada 2026/2027">
             <video class="anim-auto" muted loop playsinline preload="none"
                    poster="src/assets/animacioncarnet2627.jpg"
                    data-src="src/assets/animacioncarnet2627.mp4"
@@ -1925,7 +1918,7 @@
         </div>
     </footer>
 
-    <script data-cfasync="false" src="script.js?v=campana-87"></script>
+    <script data-cfasync="false" src="script.js?v=campana-88"></script>
 
     <script>
     // Tag mini-carousels: crossfade through each tag's latest news. No

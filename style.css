@@ -4379,16 +4379,16 @@ body {
 .home-video,
 .home-anim-arriba,
 .home-poster-abajo,
-.home-cartel-abonados,
-.home-anim-movil {
+.home-anim-abajo {
     display: none;
 }
 
-/* Escritorio: entre la clasificación y Prensa, el mapa de la liga y el
-   cartel de abonados en fila, a todo el ancho de la sección de clasificación
-   (1300px con 20px de margen a cada lado, como .liga-section). Los dos son
-   4:5, así que a la misma anchura salen de la misma altura. Prensa, debajo,
-   va al mismo ancho. */
+/* Escritorio: entre la clasificación y Prensa, el mapa de la liga y la
+   animación del carnet en fila, a todo el ancho de la sección de
+   clasificación (1300px con 20px de margen a cada lado, como .liga-section).
+   El mapa ocupa media fila en 4:5; la animación (9:16) sale de su misma
+   altura y va centrada en la otra media. Prensa, debajo, va al mismo
+   ancho. */
 @media (min-width: 769px) {
     .prensa-preview-section {
         width: 100%;
@@ -4411,29 +4411,50 @@ body {
     }
 
     .home-poster-abajo,
-    .home-cartel-abonados {
+    .home-anim-abajo {
         display: block;
         width: calc((100% - 24px) / 2);
         transition: transform 0.2s;
     }
 
     .home-poster-abajo:hover,
-    .home-cartel-abonados:hover {
+    .home-anim-abajo:hover {
         transform: translateY(-2px);
     }
 
-    .home-poster-abajo picture,
-    .home-cartel-abonados picture {
+    .home-poster-abajo picture {
         display: block;
     }
 
-    .home-poster-abajo img,
-    .home-cartel-abonados img {
+    .home-poster-abajo img {
         display: block;
         width: 100%;
         height: auto;
         border-radius: 12px;
         box-shadow: 0 6px 18px rgba(0,0,0,0.28);
+    }
+
+    /* Media fila = (100% - 24px) / 2. A la altura del mapa (media × 5/4),
+       un 9:16 mide media × 45/64 de ancho; el resto (media × 19/64) se
+       reparte a los lados para centrarla. Los porcentajes de los márgenes se
+       calculan sobre el ancho de la fila, igual que el del ancho. El recuadro
+       es el propio vídeo: rellenar el resto con un negro dejaba ver el borde,
+       porque cada navegador pinta el negro del vídeo un poco distinto. */
+    .home-anim-abajo {
+        width: calc((100% - 24px) / 2 * 45 / 64);
+        margin: 0 calc((100% - 24px) / 2 * 19 / 128);
+        aspect-ratio: 9 / 16;
+        border-radius: 12px;
+        overflow: hidden;
+        background: #0b0b0b;
+        box-shadow: 0 6px 18px rgba(0,0,0,0.28);
+    }
+
+    .home-anim-abajo video {
+        display: block;
+        width: 100%;
+        height: 100%;
+        object-fit: cover;
     }
 }
 
@@ -4471,7 +4492,7 @@ body {
 
     /* La animación del carnet, debajo del mapa y con su mismo ancho. Lleva
        al ABÓNATE. El fondo casi negro evita un recuadro claro mientras carga. */
-    .home-anim-movil {
+    .home-anim-abajo {
         display: block;
         width: 90%;
         max-width: 360px;
@@ -4482,7 +4503,7 @@ body {
         background: #0b0b0b;
     }
 
-    .home-anim-movil video {
+    .home-anim-abajo video {
         display: block;
         width: 100%;
         height: 100%;
