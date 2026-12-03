@@ -5790,9 +5790,10 @@ body {
     display: none;
 }
 
-/* Separadores de la tira: «Semana pasada» (gris) delante de los resultados
-   de la semana anterior y «Esta semana» (morado del club) delante de la en
-   curso. Texto en vertical para ocupar lo mínimo. */
+/* Separadores de la tira: «Esta semana» (morado del club) abre la tira,
+   delante de la en curso, y «Semana pasada» (gris) va después, delante de
+   los resultados de la semana anterior. Texto en vertical para ocupar lo
+   mínimo. */
 .semana-sep {
     flex: 0 0 30px;
     display: flex;
