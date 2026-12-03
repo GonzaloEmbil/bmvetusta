@@ -5307,6 +5307,29 @@ body {
     margin-bottom: 50px;
 }
 
+/* Escritorio: tres tarjetas por fila y, si la última fila no se llena, sus
+   tarjetas van centradas. Para poder correrlas media tarjeta, la rejilla es
+   de seis columnas y cada tarjeta ocupa dos (mide lo mismo que en tres
+   columnas). Sale solo con cualquier número de colegios: sobran dos → la
+   primera de ellas empieza en la columna 2; sobra una → en la 3. */
+@media (min-width: 901px) {
+    .cantera-schools-grid {
+        grid-template-columns: repeat(6, 1fr);
+    }
+
+    .cantera-schools-grid > .cantera-school-card {
+        grid-column: span 2;
+    }
+
+    .cantera-schools-grid > .cantera-school-card:nth-child(3n+1):nth-last-child(2) {
+        grid-column: 2 / span 2;
+    }
+
+    .cantera-schools-grid > .cantera-school-card:nth-child(3n+1):last-child {
+        grid-column: 3 / span 2;
+    }
+}
+
 .cantera-school-card {
     background: rgba(255, 255, 255, 0.05);
     border: 1px solid rgba(255, 255, 255, 0.1);
@@ -5392,9 +5415,19 @@ body {
     margin-top: 20px;
 }
 
-@media (max-width: 900px) {
+/* Tablet: dos por fila; si sobra una, centrada (rejilla de cuatro columnas,
+   cada tarjeta ocupa dos). */
+@media (min-width: 601px) and (max-width: 900px) {
     .cantera-schools-grid {
-        grid-template-columns: repeat(2, 1fr);
+        grid-template-columns: repeat(4, 1fr);
+    }
+
+    .cantera-schools-grid > .cantera-school-card {
+        grid-column: span 2;
+    }
+
+    .cantera-schools-grid > .cantera-school-card:nth-child(2n+1):last-child {
+        grid-column: 2 / span 2;
     }
 }
 
