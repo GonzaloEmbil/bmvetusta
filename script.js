@@ -1584,24 +1584,21 @@ document.addEventListener('DOMContentLoaded', function() {
     // se pueda enlazar y para que recargar no la pierda; sin nada en la
     // dirección se ve la temporada marcada en el HTML (aria-selected).
     (function selectorTemporadas() {
-        var selector = document.querySelector('.temporadas-selector');
-        if (!selector) return;
-        var botones = Array.prototype.slice.call(selector.querySelectorAll('.temporada-btn'));
+        var select = document.querySelector('.temporada-select');
+        if (!select) return;
         var rejillas = Array.prototype.slice.call(document.querySelectorAll('.equipos-grid[data-temporada]'));
         function mostrar(t, guardar) {
-            if (!botones.some(function(b) { return b.getAttribute('data-temporada') === t; })) return false;
-            botones.forEach(function(b) { b.setAttribute('aria-selected', String(b.getAttribute('data-temporada') === t)); });
+            var existe = Array.prototype.some.call(select.options, function(o) { return o.value === t; });
+            if (!existe) return false;
+            select.value = t;
             rejillas.forEach(function(r) { r.hidden = r.getAttribute('data-temporada') !== t; });
             if (guardar && history.replaceState) history.replaceState(null, '', '#' + t);
             return true;
         }
-        botones.forEach(function(b) {
-            b.addEventListener('click', function() { mostrar(b.getAttribute('data-temporada'), true); });
-        });
-        if (!mostrar(location.hash.slice(1), false)) {
-            var marcado = botones.filter(function(b) { return b.getAttribute('aria-selected') === 'true'; })[0] || botones[0];
-            mostrar(marcado.getAttribute('data-temporada'), false);
-        }
+        select.addEventListener('change', function() { mostrar(select.value, true); });
+        // La de la dirección si la hay; si no, la marcada en el HTML. Al volver
+        // atrás, algunos navegadores restauran el desplegable: se respeta.
+        if (!mostrar(location.hash.slice(1), false)) mostrar(select.value, false);
     })();
 
     // ── Banner del próximo partido ──
