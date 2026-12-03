@@ -1170,16 +1170,26 @@ document.addEventListener('DOMContentLoaded', function() {
         // Start auto-play
         startAutoPlay();
 
-        // Pause on hover
+        // Pausa con el ratón encima, sólo con ratón de verdad. En el móvil
+        // un toque también dispara mouseenter (lo emula el navegador), pero
+        // nunca llega el mouseleave: el carrusel se quedaba parado para
+        // siempre tras tocarlo, y al volver de una noticia seguía parado.
         if (viewport) {
-            viewport.addEventListener('mouseenter', function() {
+            viewport.addEventListener('pointerenter', function(e) {
+                if (e.pointerType !== 'mouse') return;
                 clearInterval(autoPlayTimer);
                 pararBarra();
             });
-            viewport.addEventListener('mouseleave', function() {
-                startAutoPlay();
+            viewport.addEventListener('pointerleave', function(e) {
+                if (e.pointerType !== 'mouse') return;
+                resetAutoPlay();
             });
         }
+        // Al volver atrás desde una noticia (página guardada por el
+        // navegador), se arranca de nuevo con la cuenta entera.
+        window.addEventListener('pageshow', function(e) {
+            if (e.persisted) resetAutoPlay();
+        });
 
         // Swipe support for mobile
         var touchStartX = 0;
