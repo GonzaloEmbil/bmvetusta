@@ -1939,7 +1939,10 @@ document.addEventListener('DOMContentLoaded', function() {
     var carnets = document.querySelectorAll('.carnet3d');
     if (!carnets.length) return;
 
-    var GRADOS_POR_PX = 0.45;   // sensibilidad del arrastre
+    var GRADOS_POR_PX = 0.45;   // sensibilidad del arrastre con ratón
+    // Con el dedo, deslizar de un borde a otro de la tarjeta le da media
+    // vuelta, sea cual sea su tamaño en pantalla.
+    var GRADOS_POR_ANCHO = 180;
     var GIRO_SOLO = 0.024;      // grados por milisegundo (24°/s) cuando gira solo
     var ESPERA = 2500;          // ms sin tocarlo antes de que vuelva a girar solo
     var ROCE = 0.004;           // la inercia se apaga en torno a un segundo
@@ -2022,9 +2025,22 @@ document.addEventListener('DOMContentLoaded', function() {
             if (e.button > 0) return;
             if (e.target.closest && e.target.closest('a')) return;   // el botón al ABÓNATE
             if (arrastre && e.pointerId !== arrastre.id) return;     // un segundo dedo
-            arrastre = { id: e.pointerId, x: e.clientX, y: e.clientY, t: e.timeStamp };
-            vx = vy = 0;
-            ultimoToque = performance.now();
+            var ancho = tarjeta.offsetWidth || 200;
+            var sobreTarjeta = !!(e.target.closest && e.target.closest('.carnet3d-escena'));
+            arrastre = {
+                id: e.pointerId, x: e.clientX, y: e.clientY, t: e.timeStamp,
+                ox: e.clientX, oy: e.clientY,
+                grados: e.pointerType === 'mouse' ? GRADOS_POR_PX : GRADOS_POR_ANCHO / ancho,
+                // Con ratón, o con el dedo sobre la tarjeta, gira desde el
+                // primer píxel. Con el dedo fuera de la tarjeta se espera a ver
+                // el gesto: si es horizontal, gira; si es vertical, es la
+                // página que se desplaza y la tarjeta no se toca.
+                decidido: e.pointerType === 'mouse' || sobreTarjeta
+            };
+            if (arrastre.decidido) {
+                vx = vy = 0;
+                ultimoToque = performance.now();
+            }
             try { raiz.setPointerCapture(e.pointerId); } catch (err) {}
             raiz.classList.add('carnet3d-agarrado');
             // Mientras se arrastra, los iframes (el vídeo de YouTube de al lado)
@@ -2037,13 +2053,20 @@ document.addEventListener('DOMContentLoaded', function() {
             if (!arrastre || e.pointerId !== arrastre.id) return;
             // Se soltó el botón sin que llegase el aviso (fuera de la ventana).
             if (e.pointerType === 'mouse' && !e.buttons) { soltar(e); return; }
+            if (!arrastre.decidido) {
+                var tx = e.clientX - arrastre.ox, ty = e.clientY - arrastre.oy;
+                if (Math.abs(tx) < 10 && Math.abs(ty) < 10) return;   // aún no se sabe
+                if (Math.abs(tx) <= Math.abs(ty)) { soltar(e); return; } // vertical: scroll
+                arrastre.decidido = true;
+                vx = vy = 0;
+            }
             var dx = e.clientX - arrastre.x, dy = e.clientY - arrastre.y;
             if (!dx && !dy) return;
             var dt = Math.max(e.timeStamp - arrastre.t, 1);
             // Boca abajo (inclinada más de 90°), el giro horizontal va al revés
             // en pantalla; se invierte para que la tarjeta siga al dedo.
-            var giroY = dx * GRADOS_POR_PX * (Math.cos(rx * RAD) < 0 ? -1 : 1);
-            var giroX = -dy * GRADOS_POR_PX;
+            var giroY = dx * arrastre.grados * (Math.cos(rx * RAD) < 0 ? -1 : 1);
+            var giroX = -dy * arrastre.grados;
             ry += giroY;
             rx += giroX;
             // Velocidad suavizada, para la inercia al soltar.
@@ -2060,13 +2083,16 @@ document.addEventListener('DOMContentLoaded', function() {
 
         function soltar(e) {
             if (!arrastre || e.pointerId !== arrastre.id) return;
-            // Si se quedó quieta antes de soltarla, no hay inercia.
-            if (e.type !== 'pointerup' || e.timeStamp - arrastre.t > 90) vx = vy = 0;
-            var MAX = 1.5;
-            vx = Math.max(-MAX, Math.min(MAX, vx));
-            vy = Math.max(-MAX, Math.min(MAX, vy));
+            // Un gesto que no llegó a girarla (scroll) no cambia nada.
+            if (arrastre.decidido) {
+                // Si se quedó quieta antes de soltarla, no hay inercia.
+                if (e.type !== 'pointerup' || e.timeStamp - arrastre.t > 90) vx = vy = 0;
+                var MAX = 1.5;
+                vx = Math.max(-MAX, Math.min(MAX, vx));
+                vy = Math.max(-MAX, Math.min(MAX, vy));
+                ultimoToque = performance.now();
+            }
             arrastre = null;
-            ultimoToque = performance.now();
             raiz.classList.remove('carnet3d-agarrado');
             document.documentElement.classList.remove('carnet3d-arrastrando');
         }

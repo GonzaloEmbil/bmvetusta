@@ -5643,9 +5643,9 @@ body {
     -webkit-user-select: none;
     -webkit-touch-callout: none;
     -webkit-tap-highlight-color: transparent;
-    /* Al deslizar en vertical, la página se sigue moviendo; al deslizar en
-       horizontal se gira la tarjeta, y una vez empezado el giro, en
-       cualquier dirección. */
+    /* Fuera de la tarjeta, deslizar en vertical mueve la página y en
+       horizontal gira la tarjeta. Sobre la tarjeta (.carnet3d-escena), el
+       dedo la gira en cualquier dirección. */
     touch-action: pan-y;
 }
 
@@ -5721,6 +5721,11 @@ body {
     perspective: 260cqi;
     border-radius: 3.2cqi;
     outline: none;
+    /* Sobre la tarjeta, el dedo es para girarla: la página no se mueve.
+       Pellizcar para ampliar sigue funcionando donde el navegador lo admite
+       (Safari no entiende pinch-zoom y se queda con none). */
+    touch-action: none;
+    touch-action: pinch-zoom;
 }
 
 .carnet3d-escena:focus-visible {
@@ -5811,6 +5816,21 @@ body {
     stroke-width: 2;
     stroke-linecap: round;
     stroke-linejoin: round;
+}
+
+/* Con ratón, «Arrastra»; en pantallas táctiles, «Desliza». */
+.carnet3d-pista-dedo {
+    display: none;
+}
+
+@media (hover: none) and (pointer: coarse) {
+    .carnet3d-pista-raton {
+        display: none;
+    }
+
+    .carnet3d-pista-dedo {
+        display: inline;
+    }
 }
 
 /* En cuanto alguien la gira, ya sabe hacerlo: el aviso se va. */
