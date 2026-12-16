@@ -799,7 +799,10 @@ export function gruposDeLiga(trayectoria) {
     if (fecha && isFinished(p) && fecha > g.ultimoJugado) g.ultimoJugado = fecha;
     grupos.set(id, g);
   }
-  const lista = [...grupos.values()].sort((a, b) => a.desde.localeCompare(b.desde));
+  // Por la fecha de su primer partido. Una fase recién creada cuyos partidos
+  // aún no tienen fecha es la que viene después: va al final, no al principio.
+  const lista = [...grupos.values()].sort((a, b) =>
+    (!a.desde - !b.desde) || a.desde.localeCompare(b.desde));
   const jugados = lista.filter((g) => g.ultimoJugado).sort((a, b) => b.ultimoJugado.localeCompare(a.ultimoJugado));
   const actual = jugados[0] || lista[0];
   return lista.map((g) => ({
