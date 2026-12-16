@@ -29,15 +29,24 @@ export const MVP_JS = String.raw`
     { id: 'saul',    nombre: 'SAÚL',     apellido: 'TORRECILLA',   dorsal: '10', pos: 'LATERAL DERECHO',   story: [490, 736],     feed: [460, 770, 1156, 132] },
     { id: 'kike',    nombre: 'KIKE',     apellido: 'FDEZ. OLMEDO', dorsal: '73', pos: 'EXTREMO IZQUIERDO', story: [474, 735],     feed: [432, 689, 1070, 108] },
     { id: 'gamonal', nombre: 'LUIS',     apellido: 'GAMONAL',      dorsal: '55', pos: 'PIVOTE',            story: [503, 774],     feed: [410, 701, 1079, 150] },
-    { id: 'prieto',  nombre: 'JUAN',     apellido: 'PRIETO',       dorsal: '',   pos: 'PORTERO',           story: [494, 704, 16], feed: [427, 785, 1119, 150] },
-    { id: 'pedro',   nombre: 'PEDRO',    apellido: 'ORIHUELA',     dorsal: '',   pos: 'CENTRAL',           story: [454, 754],     feed: [380, 706, 1174, 150] },
+    { id: 'prieto',  nombre: 'JUAN',     apellido: 'PRIETO',       dorsal: '96', pos: 'PORTERO',           story: [494, 704, 16], feed: [427, 785, 1119, 150] },
+    { id: 'pedro',   nombre: 'PEDRO',    apellido: 'ORIHUELA',     dorsal: '21', pos: 'CENTRAL',           story: [454, 754],     feed: [380, 706, 1174, 150] },
     { id: 'ondo',    nombre: 'CRISTIAN', apellido: 'ONDO',         dorsal: '11', pos: 'LATERAL DERECHO',   story: [472, 816],     feed: [415, 742, 1281, 150] },
     { id: 'lucas',   nombre: 'LUCAS',    apellido: 'ALONSO',       dorsal: '17', pos: 'EXTREMO DERECHO',   story: [557, 798],     feed: [350, 867, 1243, 150] },
     { id: 'jaime',   nombre: 'JAIME',    apellido: 'GONZÁLEZ',     dorsal: '4',  pos: 'LATERAL IZQUIERDO', story: [486, 722],     feed: [396, 784, 1165, 150] },
     { id: 'carlos',  nombre: 'CARLOS',   apellido: 'GARCÍA',       dorsal: '2',  pos: 'LATERAL IZQUIERDO', story: [582, 757],     feed: [346, 914, 1189, 150] },
     { id: 'chema',   nombre: 'CHEMA',    apellido: 'CARBAJO',      dorsal: '38', pos: 'CENTRAL DEFENSIVO', story: [463, 778],     feed: [476, 726, 1220, 150] },
     { id: 'revin',   nombre: 'MIKHAIL',  apellido: 'REVIN',        dorsal: '23', pos: 'LATERAL IZQUIERDO', story: [556, 748],     feed: [336, 907, 1220, 150] },
-    { id: 'dani',    nombre: 'DANIEL',   apellido: 'FERNÁNDEZ',    dorsal: '16', pos: 'PORTERO',           story: [507, 750],     feed: [443, 702, 1040, 137] }
+    { id: 'dani',    nombre: 'DANIEL',   apellido: 'FERNÁNDEZ',    dorsal: '16', pos: 'PORTERO',           story: [507, 750],     feed: [443, 702, 1040, 137] },
+    // Recortados del retrato de su póster de fichaje o renovación, a la misma
+    // escala de cara que los demás. Sin «ap»: el apellido se ajusta solo.
+    { id: 'bayod',   nombre: 'LUIS',     apellido: 'BAYOD',        dorsal: '1',  pos: 'PORTERO',           story: [511, 822],      feed: [407, 772, 1242, 0] },
+    { id: 'santos',  nombre: 'MANUEL',   apellido: 'SANTOS',       dorsal: '3',  pos: 'LATERAL IZQUIERDO', story: [501, 877, -9],  feed: [433, 731, 1280, 0] },
+    { id: 'hugo',    nombre: 'HUGO',     apellido: 'RODRÍGUEZ',    dorsal: '24', pos: 'PIVOTE',            story: [509, 716, 8],   feed: [374, 796, 1118, 0] },
+    { id: 'cano',    nombre: 'MARTÍN',   apellido: 'CANO',         dorsal: '25', pos: 'EXTREMO IZQUIERDO', story: [528, 777, -8],  feed: [425, 798, 1175, 0] },
+    { id: 'dario',   nombre: 'DARÍO',    apellido: 'PALACIO',      dorsal: '41', pos: 'EXTREMO IZQUIERDO', story: [537, 919, -16], feed: [398, 748, 1280, 0] },
+    { id: 'diego',   nombre: 'DIEGO',    apellido: 'REY',          dorsal: '89', pos: 'LATERAL IZQUIERDO', story: [502, 776, 10],  feed: [446, 759, 1174, 0] },
+    { id: 'macias',  nombre: 'JUAN',     apellido: 'MACÍAS',       dorsal: '',   pos: 'CENTRAL',           story: [736, 906, -22], feed: [233, 944, 1163, 0] }
   ];
   // Centro de cada uno de los cuatro huecos de la historia, de izquierda a
   // derecha (el de la derecha queda por encima).
@@ -322,7 +331,9 @@ export const MVP_JS = String.raw`
   function mvpPintarLista(){
     var caja = document.getElementById('mvp-jugadores');
     caja.innerHTML = '';
-    MVP_JUGADORES.concat(mvp.propios).forEach(function(j){
+    // Por dorsal, como en el acta; los que no lo tienen, al final.
+    var orden = MVP_JUGADORES.slice().sort(function(a, b){ return (+a.dorsal || 999) - (+b.dorsal || 999); });
+    orden.concat(mvp.propios).forEach(function(j){
       var b = document.createElement('button');
       b.type = 'button';
       b.className = 'mvp-chip';
