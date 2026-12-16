@@ -307,3 +307,22 @@ export async function rutasApi(request, env, ctx, url) {
   if (!fila || !fila.salida) return sinDatos();
   return json(fila.salida[archivo] ?? null, 200, { 'X-Actualizado': fila.actualizado });
 }
+
+/**
+ * Datos del senior para las piezas de redes del área privada (MVP, partido y
+ * resultado): los últimos resultados, el próximo partido y la clasificación
+ * de la liga, de la misma fila que sirve la web. Sólo tras Access.
+ */
+export async function rutasSenior(request, env, ctx, url) {
+  if (url.pathname !== '/admin/senior' || request.method !== 'GET') return null;
+  const fila = await filaLiga(env, ctx, liga.TEMPORADA_ACTUAL);
+  const privada = { 'Cache-Control': 'private, no-store' };
+  if (!fila || !fila.salida) return json({ ok: false, error: 'sin datos' }, 503, privada);
+  return json({
+    ok: true,
+    actualizado: fila.actualizado,
+    resultados: fila.salida.resultados ?? [],
+    proximo: fila.salida['proximo-partido'] ?? null,
+    clasificacion: fila.salida.clasificacion ?? null,
+  }, 200, privada);
+}

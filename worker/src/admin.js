@@ -21,6 +21,7 @@ import { CAMPANAS_JS } from './campanas-panel.js';
 import { PROSPECTOS_JS } from './prospectos-panel.js';
 import { RESULTADOS_JS } from './resultados-panel.js';
 import { GRAFICA_JS } from './grafica-panel.js';
+import { MVP_JS } from './mvp-panel.js';
 
 export const ADMIN_HTML = `<!DOCTYPE html>
 <html lang="es">
@@ -347,6 +348,29 @@ td.lugar-res{white-space:normal;font-size:.82rem;color:var(--t2);min-width:160px
 .boton-archivo{display:inline-flex;align-items:center;justify-content:center;cursor:pointer;border-radius:9px;border:1.5px solid var(--l2);background:var(--bg);padding:9px 15px;font-weight:600}
 .boton-archivo:hover{background:#eceef2}
 .boton-archivo input{position:absolute;width:1px;height:1px;opacity:0;pointer-events:none}
+/* MVP: lista de jugadores a la izquierda y la vista previa a la derecha. */
+.mvp-cabecera .sp{flex:1}
+.mvp-jornada{display:inline-flex;align-items:center;gap:8px;font-weight:600}
+.mvp-jornada input,.mvp-campos input,.mvp-nuevo input:not([type=file]){padding:8px 10px;border:1.5px solid var(--l2);border-radius:9px;font:inherit;background:#fff}
+.mvp-jornada input{width:58px;text-align:center}
+.mvp-grid{display:grid;grid-template-columns:minmax(260px,340px) 1fr;gap:24px;align-items:start}
+.mvp-controles h3{margin:0 0 10px;font-size:1rem}
+.mvp-jugadores{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:12px}
+.mvp-chip{position:relative;padding:8px 12px;border-radius:999px;font-weight:600}
+.mvp-chip small{color:var(--t2);font-weight:500}
+.mvp-chip.on,.mvp-chip.on:hover{background:#1b1d22;color:#fff;border-color:#1b1d22}
+.mvp-chip.on small{color:#ffe500}
+.mvp-num{display:inline-flex;align-items:center;justify-content:center;width:20px;height:20px;margin-right:6px;border-radius:50%;background:#ffe500;color:#111;font-size:.78rem}
+.mvp-campos,.mvp-nuevo{margin-top:18px;display:grid;gap:8px}
+.mvp-campos label,.mvp-nuevo label:not(.boton-archivo){display:grid;gap:4px;font-size:.85rem;font-weight:600;color:var(--t2)}
+.mvp-nuevo summary{cursor:pointer;font-weight:600}
+.mvp-nuevo[open]{padding:12px;border:1px solid var(--l);border-radius:10px}
+#mvp-lienzo{display:block;height:min(1000px,86vh);width:auto;max-width:100%;border-radius:8px;box-shadow:0 14px 36px rgba(0,0,0,.5);background:#111;cursor:grab;touch-action:pan-y}
+#mvp-lienzo.arrastrando{cursor:grabbing}
+@media (max-width:900px){
+  .mvp-grid{grid-template-columns:1fr}
+  #mvp-lienzo{height:auto;width:100%}
+}
 @media (max-width:768px){
   .grafica-cabecera h3{flex-basis:100%}
   .grafica-cabecera .boton-archivo,.grafica-cabecera #graf-quitar{flex:1 1 0}
@@ -479,6 +503,7 @@ dialog#descarga::backdrop{background:rgba(20,22,26,.45)}
       </button>
       <div class="subs">
         <button class="sub" id="tab-resultados" data-vista="resultados" aria-controls="vista-resultados">Semana</button>
+        <button class="sub" id="tab-mvp" data-vista="mvp" aria-controls="vista-mvp">MVP</button>
       </div>
       </div>
     </nav>
@@ -649,6 +674,48 @@ dialog#descarga::backdrop{background:rgba(20,22,26,.45)}
         <div class="grafica-escenario"><canvas id="graf-lienzo" width="1080" height="1350"></canvas></div>
         <p class="nota" id="graf-nota"></p>
       </section>
+    </div>
+  </section>
+
+  <!-- MVP del partido del senior: votación (historia) y ganador (post). -->
+  <section id="vista-mvp" aria-label="MVP del partido" hidden>
+    <div class="grafica-cabecera mvp-cabecera">
+      <div class="segmento" role="group" aria-label="Pieza">
+        <button data-mvp-pieza="votacion" class="on">Votación · historia</button><button data-mvp-pieza="ganador">Ganador · post</button>
+      </div>
+      <label class="mvp-jornada" id="mvp-jornada-caja" hidden>Jornada <input id="mvp-jornada" inputmode="numeric" maxlength="2" autocomplete="off"></label>
+      <div class="segmento" role="group" aria-label="Color del apellido" id="mvp-acentos" hidden>
+        <button data-mvp-acento="amarillo" class="on">Amarillo</button><button data-mvp-acento="blanco">Blanco</button><button data-mvp-acento="naranja">Naranja</button>
+      </div>
+      <span class="sp"></span>
+      <button class="pri" id="mvp-descargar">Descargar JPG</button>
+    </div>
+    <div class="mvp-grid">
+      <div class="mvp-controles">
+        <h3>Jugadores</h3>
+        <div class="mvp-jugadores" id="mvp-jugadores"></div>
+        <button id="mvp-limpiar" hidden>Quitar candidatos</button>
+        <div class="mvp-campos" id="mvp-campos" hidden>
+          <h3>Textos</h3>
+          <label>Nombre <input id="mvp-nombre" autocomplete="off"></label>
+          <label>Apellido <input id="mvp-apellido" autocomplete="off"></label>
+          <label>Dorsal <input id="mvp-dorsal" inputmode="numeric" maxlength="3" autocomplete="off"></label>
+          <label>Posición <input id="mvp-pos" autocomplete="off"></label>
+        </div>
+        <details class="mvp-nuevo" id="mvp-nuevo">
+          <summary>Jugador que no está en la lista</summary>
+          <p class="nota">Su recorte en PNG con el fondo transparente. Se usa sólo en este navegador.</p>
+          <label>Nombre <input id="mvp-nuevo-nombre" autocomplete="off"></label>
+          <label>Apellido <input id="mvp-nuevo-apellido" autocomplete="off"></label>
+          <label>Dorsal <input id="mvp-nuevo-dorsal" inputmode="numeric" maxlength="3" autocomplete="off"></label>
+          <label>Posición <input id="mvp-nuevo-pos" autocomplete="off"></label>
+          <label class="boton-archivo">Elegir recorte<input type="file" id="mvp-recorte" accept="image/png,image/webp"></label>
+        </details>
+      </div>
+      <div>
+        <div class="grafica-escenario"><canvas id="mvp-lienzo" class="historia" width="1080" height="1920"></canvas></div>
+        <p class="nota" id="mvp-nota"></p>
+      </div>
     </div>
   </section>
 
@@ -996,7 +1063,8 @@ dialog#descarga::backdrop{background:rgba(20,22,26,.45)}
     patro2627: { tab: 'tab-patro2627', titulo: 'Patrocinadores 2026/2027', hash: '#patrocinadores-2026-27' },
     patro2526: { tab: 'tab-patro2526', titulo: 'Patrocinadores 2025/2026', hash: '#patrocinadores-2025-26' },
     posibles:  { tab: 'tab-posibles',  titulo: 'Candidatos',  hash: '#patrocinadores-candidatos' },
-    resultados: { tab: 'tab-resultados', titulo: 'Resultados', hash: '#resultados' }
+    resultados: { tab: 'tab-resultados', titulo: 'Resultados', hash: '#resultados' },
+    mvp: { tab: 'tab-mvp', titulo: 'MVP del partido', hash: '#mvp' }
   };
 
   function mostrar(vista){
@@ -1015,6 +1083,7 @@ dialog#descarga::backdrop{background:rgba(20,22,26,.45)}
     // Los resultados se piden a la federación al abrir la sección, no al
     // entrar en el panel: son nueve consultas que casi nunca hacen falta.
     if (vista === 'resultados' && !resultadosCargados) cargarResultados();
+    if (vista === 'mvp') mvpCargar();
     encajarTabla();
   }
 
@@ -1282,6 +1351,7 @@ ${CAMPANAS_JS}
 ${PROSPECTOS_JS}
 ${RESULTADOS_JS}
 ${GRAFICA_JS}
+${MVP_JS}
   if (!POR_ACCESS) {
     document.getElementById('sec-campanas').hidden = true;
     document.getElementById('tab-posibles').hidden = true;
@@ -1294,6 +1364,7 @@ ${GRAFICA_JS}
   else if (location.hash === '#patrocinadores-2025-26') mostrar('patro2526');
   else if (POR_ACCESS && (location.hash === '#patrocinadores-candidatos' || location.hash === '#patrocinadores-posibles')) mostrar('posibles');
   else if (POR_ACCESS && location.hash === '#resultados') mostrar('resultados');
+  else if (POR_ACCESS && location.hash === '#mvp') mostrar('mvp');
 
   if (POR_ACCESS && CORREO) {
     var q = document.getElementById('quien');

@@ -17,7 +17,7 @@ import { renovacion } from './renovacion.js';
 import { rutasCampanas, rutasPublicas, campanasProgramadas } from './campanas.js';
 import { rutasProspectos } from './prospectos.js';
 import { rutasResultados } from './resultados.js';
-import { rutasApi } from './api.js';
+import { rutasApi, rutasSenior } from './api.js';
 
 const PRIVADO = 'admin.balonmanovetusta.com';
 // Web pública: de aquí sólo llega /api/* (la ruta de wrangler.toml).
@@ -344,6 +344,8 @@ export default {
       if (prospectos) return prospectos;
       const resultados = await rutasResultados(request, env, url);
       if (resultados) return resultados;
+      const senior = await rutasSenior(request, env, ctx, url);
+      if (senior) return senior;
       // Dentro sólo vive, por ahora, el panel de abonados. Cuando haya más
       // secciones, la raíz pasará a ser un índice y cada una tendrá su ruta.
       if (url.pathname === '/' || url.pathname === '/abonados') {
