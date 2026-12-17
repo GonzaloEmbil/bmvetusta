@@ -514,10 +514,10 @@ dialog#descarga::backdrop{background:rgba(20,22,26,.45)}
       <div class="grupo" id="sec-resultados">
       <button class="seccion" data-ir="resultados">
         <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 21h8M12 17v4M7 4h10v5a5 5 0 0 1-10 0V4z"/><path d="M17 5h3v2a3 3 0 0 1-3 3M7 5H4v2a3 3 0 0 0 3 3"/></svg>
-        Resultados
+        Redes Sociales
       </button>
       <div class="subs">
-        <button class="sub" id="tab-resultados" data-vista="resultados" aria-controls="vista-resultados">Semana</button>
+        <button class="sub" id="tab-resultados" data-vista="resultados" aria-controls="vista-resultados">Partidos semanales</button>
         <button class="sub" id="tab-cartel" data-vista="cartel" aria-controls="vista-cartel">Partido</button>
         <button class="sub" id="tab-mvp" data-vista="mvp" aria-controls="vista-mvp">MVP</button>
       </div>
@@ -654,7 +654,7 @@ dialog#descarga::backdrop{background:rgba(20,22,26,.45)}
   </section>
 
   <!-- Partidos de todos los equipos del club en una semana. Sólo tras Access. -->
-  <section id="vista-resultados" aria-label="Resultados" hidden>
+  <section id="vista-resultados" aria-label="Partidos semanales" hidden>
     <div class="barra-resultados">
       <button class="flecha" id="res-ant" aria-label="Semana anterior">‹</button>
       <h2 id="res-titulo"></h2>
@@ -1142,7 +1142,7 @@ dialog#descarga::backdrop{background:rgba(20,22,26,.45)}
     patro2627: { tab: 'tab-patro2627', titulo: 'Patrocinadores 2026/2027', hash: '#patrocinadores-2026-27' },
     patro2526: { tab: 'tab-patro2526', titulo: 'Patrocinadores 2025/2026', hash: '#patrocinadores-2025-26' },
     posibles:  { tab: 'tab-posibles',  titulo: 'Candidatos',  hash: '#patrocinadores-candidatos' },
-    resultados: { tab: 'tab-resultados', titulo: 'Resultados', hash: '#resultados' },
+    resultados: { tab: 'tab-resultados', titulo: 'Partidos semanales', hash: '#resultados' },
     cartel: { tab: 'tab-cartel', titulo: 'Cartel del partido', hash: '#partido' },
     mvp: { tab: 'tab-mvp', titulo: 'MVP del partido', hash: '#mvp' }
   };
