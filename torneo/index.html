@@ -9,7 +9,7 @@
     <link rel="icon" type="image/png" sizes="128x128" href="../src/assets/favicon-128.png">
     <link rel="apple-touch-icon" href="../src/assets/apple-touch-icon.png">
     <link rel="stylesheet" href="../style.css?v=campana-103">
-    <link rel="stylesheet" href="torneo.css?v=14">
+    <link rel="stylesheet" href="torneo.css?v=15">
     <!-- Open Graph -->
     <meta property="og:type" content="website">
     <meta property="og:title" content="IV Torneo Nacional Balonmano Vetusta · 25, 26 y 27 de junio de 2027">
@@ -83,6 +83,14 @@
                     <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 7V3"/><path d="M16 7V3"/><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 11h18"/></svg>
                     Ver edición de 2026
                 </a>
+                <!-- Vídeo de presentación (sin sonido). En escritorio ocupa el panel
+                     azul de la derecha; en móvil va centrado encima de la foto.
+                     video.js lo pone en marcha al entrar en pantalla. -->
+                <div class="t27-portada-video">
+                    <video class="t27-video" id="torneo-video" controls muted loop playsinline preload="none" width="720" height="1280" poster="../src/assets/torneo2027/promo-poster.jpg" aria-label="Vídeo de presentación del IV Torneo Nacional Balonmano Vetusta: 25, 26 y 27 de junio de 2027 en Oviedo, categorías cadete e infantil">
+                        <source src="../src/assets/torneo2027/promo.mp4" type="video/mp4">
+                    </video>
+                </div>
                 <div class="t27-portada-foto">
                     <picture>
                         <source srcset="../src/assets/torneo2027/portada.webp" type="image/webp">
@@ -120,18 +128,10 @@
             <!-- Cuarta edición -->
             <section class="t27-seccion" id="edicion">
                 <div class="t27-ancho">
-                    <!-- La foto y el vídeo de presentación, a la misma altura. El vídeo no
-                         tiene sonido: video.js lo pone en marcha al entrar en pantalla y,
-                         sin él, se reproduce con sus propios controles. -->
-                    <div class="t27-medios">
-                        <picture>
-                            <source srcset="../src/assets/torneo2027/equipo.webp" type="image/webp">
-                            <img class="t27-foto-ancha" src="../src/assets/torneo2027/equipo.jpg" width="1024" height="566" alt="Un equipo del Balonmano Vetusta escucha a su entrenador antes de un partido del torneo" loading="lazy" decoding="async">
-                        </picture>
-                        <video class="t27-video" id="torneo-video" controls muted loop playsinline preload="none" width="720" height="1280" poster="../src/assets/torneo2027/promo-poster.jpg" aria-label="Vídeo de presentación del IV Torneo Nacional Balonmano Vetusta: 25, 26 y 27 de junio de 2027 en Oviedo, categorías cadete e infantil">
-                            <source src="../src/assets/torneo2027/promo.mp4" type="video/mp4">
-                        </video>
-                    </div>
+                    <picture>
+                        <source srcset="../src/assets/torneo2027/equipo.webp" type="image/webp">
+                        <img class="t27-foto-ancha" src="../src/assets/torneo2027/equipo.jpg" width="1024" height="566" alt="Un equipo del Balonmano Vetusta escucha a su entrenador antes de un partido del torneo" loading="lazy" decoding="async">
+                    </picture>
                     <span class="t27-ante">Torneo Nacional Balonmano Vetusta</span>
                     <h2 class="t27-bebas t27-titulo">Cuarta edición</h2>
                     <p class="t27-intro">En sus tres primeras ediciones, el torneo ha traído a Oviedo a 16 clubes y selecciones llegados de 12 provincias diferentes.</p>

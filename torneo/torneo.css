@@ -92,6 +92,78 @@
     font-size: 0.82rem;
 }
 
+/* Vídeo de presentación de la portada (sin sonido). */
+.t27-portada-video .t27-video {
+    display: block;
+    width: 100%;
+    height: auto;
+    aspect-ratio: 9 / 16;
+    border-radius: 16px;
+    background: #05060c;
+    object-fit: cover;
+    border: 1px solid rgba(255, 255, 255, 0.14);
+    box-shadow: 0 18px 46px rgba(0, 0, 0, 0.45);
+}
+
+/* Escritorio: la foto ocupa el lado izquierdo y el vídeo va en el panel azul
+   de la derecha, sin tapar a los jugadores ni al texto y los botones.
+   --panel es el ancho del vídeo y --margen su distancia al borde (alineada con
+   el contenido de 1200px). La foto y el texto se detienen a la izquierda del
+   panel, con lo que no hay solapes a ningún ancho. */
+@media (min-width: 769px) {
+    .t27-portada {
+        /* El ancho del panel se deriva de la altura disponible, para que la
+           caja del vídeo sea siempre 9:16 y no se recorte nada. */
+        --panel: clamp(190px, calc((min(78vh, 760px) - 124px) * 9 / 16), 320px);
+        --margen: max(20px, calc((100% - 1200px) / 2 + 20px));
+    }
+
+    .t27-portada-foto {
+        right: calc(var(--margen) + var(--panel) + 44px);
+    }
+
+    /* El degradado oscurece la izquierda (para el texto), deja ver a los
+       jugadores en el centro y vuelve a fundir a azul el borde derecho, para
+       que el corte con el panel no sea una línea dura. */
+    .t27-portada-foto::after {
+        background:
+            linear-gradient(90deg, rgba(5, 14, 36, 0.95) 0%, rgba(5, 14, 36, 0.78) 38%, rgba(5, 14, 36, 0.25) 72%, rgba(11, 31, 74, 0.92) 100%),
+            linear-gradient(0deg, rgba(0, 0, 0, 0.75) 0%, rgba(0, 0, 0, 0) 40%);
+    }
+
+    .t27-portada-cuerpo {
+        padding-right: calc(var(--panel) + 72px);
+    }
+
+    .t27-portada-video {
+        position: absolute;
+        z-index: 2;
+        top: 90px;
+        bottom: 34px;
+        right: var(--margen);
+        width: var(--panel);
+        display: flex;
+        align-items: center;
+        justify-content: flex-end;
+    }
+
+    .t27-portada-video .t27-video {
+        width: 100%;
+        height: auto;
+        aspect-ratio: 9 / 16;
+        max-height: 100%;
+    }
+}
+
+/* Móvil: el vídeo, centrado, encima de la foto; el margen superior deja hueco
+   al botón «Ver edición de 2026», que queda en su esquina. */
+@media (max-width: 768px) {
+    .t27-portada-video {
+        width: min(60vw, 230px);
+        margin: 62px auto 18px;
+    }
+}
+
 .t27-portada-edicion {
     display: flex;
     align-items: flex-end;
@@ -283,57 +355,6 @@
     height: auto;
     border-radius: 14px;
     margin-bottom: 36px;
-}
-
-/* La foto y el vídeo de presentación, juntos y a la misma altura: el vídeo,
-   vertical, marca el alto de la fila y la foto se recorta para llenar el
-   resto. En pantallas estrechas van uno debajo del otro. */
-.t27-medios {
-    display: grid;
-    grid-template-columns: minmax(0, 2.9fr) minmax(0, 1fr);
-    gap: 20px;
-    margin-bottom: 36px;
-}
-
-.t27-medios picture {
-    position: relative;
-    display: block;
-    min-height: 0;
-}
-
-.t27-medios .t27-foto-ancha {
-    position: absolute;
-    inset: 0;
-    height: 100%;
-    margin: 0;
-    object-fit: cover;
-    object-position: 62% 50%;
-}
-
-.t27-video {
-    display: block;
-    width: 100%;
-    height: auto;
-    aspect-ratio: 9 / 16;
-    border-radius: 14px;
-    background: #05060c;
-    object-fit: cover;
-}
-
-@media (max-width: 860px) {
-    .t27-medios {
-        grid-template-columns: minmax(0, 1fr);
-    }
-
-    .t27-medios .t27-foto-ancha {
-        position: static;
-        height: auto;
-    }
-
-    .t27-video {
-        max-width: 320px;
-        margin: 0 auto;
-    }
 }
 
 /* Cuarta edición: la línea de ediciones y la parrilla de clubes */
