@@ -12,6 +12,7 @@ En `altas.balonmanovetusta.com`, abierto a cualquiera:
 | Ruta | Método | Para qué |
 |---|---|---|
 | `/alta` | POST | Alta nueva. Devuelve `{ ok: true, numero, socios }` |
+| `/torneo` | POST | Solicitud de inscripción al torneo. No guarda nada: la reenvía por correo al club. Devuelve `{ ok: true }` |
 | `/` | GET | Comprobación de vida |
 
 En `admin.balonmanovetusta.com`, **sólo tras Cloudflare Access**:
@@ -140,6 +141,30 @@ respuestas no reboten.
 
 Si preferís otro proveedor, la única función que hay que cambiar es
 `enviarCorreo`.
+
+## Inscripción al torneo
+
+El formulario de `https://balonmanovetusta.com/torneo/` (`torneo/inscripcion.js`)
+envía a `POST /torneo` el club, la localidad, la persona de contacto, su correo,
+un teléfono opcional, las categorías y un mensaje. El Worker lo valida
+(`src/torneo.js`) y lo **reenvía por correo** al buzón del club (`AVISO_A`):
+no se guarda en la base de datos.
+
+- El correo sale del remitente de siempre (`AVISO_DE`) y lleva en `Reply-To` la
+  dirección de quien escribe, así que basta con **responder** al correo.
+- **A quien escribe no se le manda copia.** Si se hiciera, cualquiera podría
+  usar el formulario para enviar correos del club a la dirección que quisiera.
+- Aquí el correo es el envío entero, así que **necesita `RESEND_API_KEY`**. Si
+  falta o el proveedor falla, la ruta responde 502 y la página ofrece un enlace
+  que abre el programa de correo con la solicitud ya escrita.
+- Como cada envío es un correo, lleva dos topes: **5 por hora y dirección IP**
+  y **30 al día entre todas**. Al pasarlos responde 429 y la página ofrece el
+  mismo enlace. Protegen el buzón y el cupo del proveedor, que comparten las
+  altas y las campañas.
+- Los campos de una línea pierden saltos y caracteres de control antes de
+  llegar al asunto o a las cabeceras, y todo se escapa en el HTML del correo.
+- Lleva el mismo campo trampa `web` que el alta y sólo acepta los orígenes de
+  `ORIGENES`.
 
 ## Consultar las altas
 

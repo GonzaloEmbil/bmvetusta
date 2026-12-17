@@ -147,6 +147,7 @@
 .t27-botones {
     display: flex;
     flex-wrap: wrap;
+    align-items: center;
     gap: 12px;
     margin-top: 28px;
 }
@@ -187,17 +188,58 @@
     background: rgba(255, 255, 255, 0.1);
 }
 
-.t27-boton.ter {
-    background: transparent;
-    color: var(--amarillo);
-    border-color: transparent;
-    padding-left: 10px;
-    padding-right: 10px;
+/* La llamada principal de la portada, «Inscribe a tu equipo»: la única
+   rellena, más grande que las del dossier y con un halo que late; la flecha
+   se mueve hacia abajo, que es hacia donde lleva. Quien pide menos
+   movimiento no ve la animación (regla general de style.css). */
+.t27-boton.cta {
+    gap: 12px;
+    padding: 17px 32px;
+    font-size: 1.08rem;
+    font-weight: 900;
+    letter-spacing: 0.6px;
+    text-transform: uppercase;
+    box-shadow: 0 12px 30px rgba(0, 0, 0, 0.4);
+    animation: t27-latido 2.2s ease-out infinite;
 }
 
-.t27-boton.ter:hover {
-    text-decoration: underline;
-    transform: none;
+.t27-boton.cta svg {
+    width: 20px;
+    height: 20px;
+    animation: t27-flecha 1.4s ease-in-out infinite;
+}
+
+.t27-boton.cta:hover {
+    background: #fff;
+    border-color: #fff;
+}
+
+/* En los móviles más estrechos, algo más justo para que quepa en una línea. */
+@media (max-width: 360px) {
+    .t27-boton.cta {
+        gap: 8px;
+        padding: 16px;
+        font-size: 0.95rem;
+        letter-spacing: 0.3px;
+    }
+}
+
+@keyframes t27-latido {
+    0% {
+        box-shadow: 0 12px 30px rgba(0, 0, 0, 0.4), 0 0 0 0 rgba(253, 237, 58, 0.6);
+    }
+    70%, 100% {
+        box-shadow: 0 12px 30px rgba(0, 0, 0, 0.4), 0 0 0 18px rgba(253, 237, 58, 0);
+    }
+}
+
+@keyframes t27-flecha {
+    0%, 100% {
+        transform: translateY(-2px);
+    }
+    50% {
+        transform: translateY(3px);
+    }
 }
 
 /* ── Secciones ───────────────────────────────────────────────────────── */
@@ -928,6 +970,7 @@
 .t27-inscripcion-foto {
     display: block;
     width: 100%;
+    height: auto;
     max-height: 420px;
     object-fit: cover;
     object-position: center 35%;
@@ -1014,11 +1057,23 @@
     margin-top: 1px;
 }
 
+/* «Inscribe a tu equipo»: a la izquierda los datos de contacto y a la
+   derecha el formulario. Es a donde baja el botón de la portada; el margen
+   de desplazamiento deja sitio a la cabecera fija. */
 .t27-contacto {
     display: grid;
-    grid-template-columns: minmax(0, 1fr);
-    gap: 32px;
-    align-items: center;
+    grid-template-columns: minmax(0, 0.85fr) minmax(0, 1.15fr);
+    gap: 48px;
+    align-items: start;
+    scroll-margin-top: 124px;
+}
+
+.t27-contacto-intro {
+    max-width: 440px;
+    margin: 0 0 26px;
+    font-size: 1rem;
+    line-height: 1.6;
+    color: var(--texto2);
 }
 
 .t27-contacto h3 {
@@ -1125,6 +1180,286 @@
     width: 150px;
     height: auto;
     flex: 0 0 auto;
+}
+
+/* Formulario de inscripción */
+.t27-form-caja {
+    padding: 28px;
+    background: var(--panel);
+    border: 1px solid rgba(255, 255, 255, 0.12);
+    border-radius: 16px;
+}
+
+.t27-form {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 18px 16px;
+    position: relative;
+}
+
+/* El formulario se oculta con el atributo hidden al enviarse; como arriba
+   se le da display, hay que decirlo aquí o seguiría a la vista. */
+.t27-form[hidden] {
+    display: none;
+}
+
+.t27-campo {
+    display: flex;
+    flex-direction: column;
+    gap: 7px;
+    min-width: 0;
+    margin: 0;
+    padding: 0;
+    border: 0;
+}
+
+.t27-campo-ancho {
+    grid-column: 1 / -1;
+}
+
+.t27-campo > label,
+.t27-campo > legend {
+    padding: 0;
+    font-size: 0.66rem;
+    font-weight: 800;
+    letter-spacing: 1.5px;
+    text-transform: uppercase;
+    color: var(--amarillo);
+}
+
+.t27-campo > legend {
+    margin-bottom: 7px;
+}
+
+.t27-campo > label small {
+    margin-left: 6px;
+    font-size: 0.68rem;
+    font-weight: 600;
+    letter-spacing: 0.3px;
+    text-transform: none;
+    color: var(--texto3);
+}
+
+/* 1rem como mínimo: por debajo de 16px, iOS amplía la página al enfocar. */
+.t27-campo input[type="text"],
+.t27-campo input[type="email"],
+.t27-campo input[type="tel"],
+.t27-campo textarea {
+    width: 100%;
+    padding: 12px 14px;
+    background: #000;
+    border: 1px solid rgba(255, 255, 255, 0.2);
+    border-radius: 10px;
+    color: #fff;
+    font-family: inherit;
+    font-size: 1rem;
+    line-height: 1.4;
+    transition: border-color 0.15s ease;
+}
+
+.t27-campo textarea {
+    min-height: 112px;
+    resize: vertical;
+}
+
+.t27-campo textarea::placeholder {
+    color: var(--texto3);
+}
+
+.t27-campo input:focus-visible,
+.t27-campo textarea:focus-visible {
+    outline: 2px solid var(--amarillo);
+    outline-offset: 1px;
+    border-color: var(--amarillo);
+}
+
+.t27-campo.mal input[type="text"],
+.t27-campo.mal input[type="email"],
+.t27-campo.mal input[type="tel"] {
+    border-color: #ff7a6b;
+}
+
+.t27-campo-error {
+    font-size: 0.8rem;
+    line-height: 1.4;
+    color: #ff9a8d;
+}
+
+/* Las categorías: casillas con aspecto de botón. La casilla de verdad sigue
+   ahí, transparente y ocupando todo el botón, para el teclado y los
+   lectores de pantalla. */
+.t27-opciones {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 10px;
+}
+
+.t27-opcion {
+    position: relative;
+    display: block;
+    cursor: pointer;
+}
+
+.t27-opcion input {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    margin: 0;
+    opacity: 0;
+    cursor: pointer;
+}
+
+.t27-opcion span {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 11px 14px;
+    border: 1px solid rgba(255, 255, 255, 0.2);
+    border-radius: 10px;
+    font-size: 0.95rem;
+    font-weight: 600;
+    color: #fff;
+    transition: border-color 0.15s ease, background-color 0.15s ease;
+}
+
+.t27-opcion span::before {
+    content: '';
+    flex: 0 0 18px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 18px;
+    height: 18px;
+    border: 2px solid rgba(255, 255, 255, 0.45);
+    border-radius: 5px;
+    color: #000;
+    font-size: 0.72rem;
+    font-weight: 900;
+    line-height: 1;
+}
+
+.t27-opcion input:checked + span {
+    border-color: var(--amarillo);
+    background: rgba(253, 237, 58, 0.08);
+}
+
+.t27-opcion input:checked + span::before {
+    content: '✓';
+    background: var(--amarillo);
+    border-color: var(--amarillo);
+}
+
+.t27-opcion input:focus-visible + span {
+    outline: 2px solid var(--amarillo);
+    outline-offset: 2px;
+}
+
+.t27-campo.mal .t27-opcion span {
+    border-color: #ff7a6b;
+}
+
+/* Trampa antispam: fuera de la vista y del orden de tabulación. */
+.t27-trampa {
+    position: absolute;
+    left: -9999px;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+}
+
+.t27-form-pie {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 12px 18px;
+    margin-top: 4px;
+}
+
+button.t27-boton {
+    font-family: inherit;
+    cursor: pointer;
+}
+
+button.t27-boton:disabled {
+    opacity: 0.55;
+    cursor: default;
+    transform: none;
+}
+
+.t27-form-estado {
+    flex: 1 1 220px;
+    margin: 0;
+    font-size: 0.9rem;
+    line-height: 1.5;
+    color: var(--texto2);
+}
+
+.t27-form-estado:empty {
+    display: none;
+}
+
+.t27-form-estado.mal {
+    color: #ff9a8d;
+}
+
+.t27-form-estado a {
+    color: var(--amarillo);
+    font-weight: 700;
+}
+
+.t27-form-legal {
+    margin: 0;
+    font-size: 0.74rem;
+    line-height: 1.55;
+    color: var(--texto3);
+}
+
+.t27-form-ok {
+    padding: 8px 0;
+}
+
+.t27-form-ok:focus {
+    outline: none;
+}
+
+.t27-form-ok h4 {
+    margin: 0 0 12px;
+    font-size: 2.2rem;
+    line-height: 1;
+    color: var(--amarillo);
+}
+
+.t27-form-ok p {
+    margin: 0;
+    font-size: 1.02rem;
+    line-height: 1.6;
+    color: var(--texto);
+    overflow-wrap: anywhere;
+}
+
+.t27-form-ok strong {
+    color: #fff;
+}
+
+/* Por debajo de este ancho las dos columnas se quedan estrechas: el
+   formulario pasa debajo de los datos de contacto. */
+@media (max-width: 960px) {
+    .t27-contacto {
+        grid-template-columns: minmax(0, 1fr);
+        gap: 32px;
+    }
+}
+
+@media (max-width: 520px) {
+    .t27-form-caja {
+        padding: 20px 16px;
+    }
+
+    .t27-form,
+    .t27-opciones {
+        grid-template-columns: minmax(0, 1fr);
+    }
 }
 
 /* ── Móvil y tabletas ────────────────────────────────────────────────── */
@@ -1366,6 +1701,10 @@
 
     .t27-comidas th {
         font-size: 1.3rem;
+    }
+
+    .t27-contacto {
+        scroll-margin-top: 96px;
     }
 
     .t27-contacto dl {

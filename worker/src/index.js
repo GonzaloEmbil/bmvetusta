@@ -5,6 +5,8 @@
  *
  * Rutas en altas.balonmanovetusta.com (públicas):
  *   POST /alta          → alta nueva. Devuelve { ok: true, numero }
+ *   POST /torneo        → solicitud de inscripción al torneo: no se guarda,
+ *                         se reenvía por correo al club. Devuelve { ok: true }
  *   GET  /              → comprobación de vida
  *
  * El panel y todos los datos de socios viven sólo en
@@ -21,6 +23,7 @@ import { rutasCampanas, rutasPublicas, campanasProgramadas } from './campanas.js
 import { rutasProspectos } from './prospectos.js';
 import { rutasResultados } from './resultados.js';
 import { rutasApi, rutasSenior } from './api.js';
+import { validarTorneo, correoTorneo } from './torneo.js';
 
 const PRIVADO = 'admin.balonmanovetusta.com';
 // Web pública: de aquí sólo llega /api/* (la ruta de wrangler.toml).
@@ -342,6 +345,66 @@ async function rutasAbonados(request, env, url, correo) {
   return null;
 }
 
+// ── Inscripción al torneo ──────────────────────────────────────────────────
+
+/**
+ * Formulario de balonmanovetusta.com/torneo/. Reenvía la solicitud al buzón
+ * del club y no guarda nada. Como cada envío es un correo, lleva dos topes:
+ * cinco por hora y dirección IP, y treinta al día entre todas, para que un
+ * abuso no llene el buzón ni se coma el cupo del proveedor de correo, que
+ * comparten las altas y las campañas.
+ */
+async function inscripcionTorneo(request, env, cabeceras) {
+  if (!cabeceras['Access-Control-Allow-Origin']) {
+    return json({ ok: false, error: 'origen' }, 403, cabeceras);
+  }
+
+  let d;
+  try {
+    const cuerpo = await request.text();
+    if (cuerpo.length > 8000) return json({ ok: false, error: 'tamaño' }, 413, cabeceras);
+    d = JSON.parse(cuerpo);
+  } catch {
+    return json({ ok: false, error: 'json' }, 400, cabeceras);
+  }
+
+  // Trampa antispam, como en el alta: un campo que sólo rellenan los bots.
+  if (d && texto(d.web)) return json({ ok: true }, 200, cabeceras);
+
+  const ipHash = await hashIP(request, env);
+  if (await excedeLimite(env, ipHash, 'torneo', 5, 3600)) {
+    return json({ ok: false, error: 'limite' }, 429, cabeceras);
+  }
+  await apuntarIntento(env, ipHash, 'torneo');
+
+  const { datos, errores } = validarTorneo(d);
+  if (errores.length) {
+    return json({ ok: false, error: 'validacion', campos: errores }, 422, cabeceras);
+  }
+
+  if (await excedeLimite(env, 'todas', 'torneo-dia', 30, 86400)) {
+    return json({ ok: false, error: 'limite' }, 429, cabeceras);
+  }
+
+  const correo = correoTorneo(datos);
+  let envio = null;
+  try {
+    envio = await enviarCorreo(env, {
+      para: env.AVISO_A,
+      asunto: correo.asunto,
+      texto: correo.texto,
+      html: correo.html,
+      responder: datos.email,
+    });
+  } catch { /* se trata abajo como envío fallido */ }
+  // Aquí el correo es el envío entero: si no sale hay que decirlo, para que
+  // la página ofrezca escribir directamente al club.
+  if (!envio || !envio.ok) return json({ ok: false, error: 'correo' }, 502, cabeceras);
+
+  await apuntarIntento(env, 'todas', 'torneo-dia');
+  return json({ ok: true }, 200, cabeceras);
+}
+
 // ── Worker ─────────────────────────────────────────────────────────────────
 
 export default {
@@ -406,7 +469,8 @@ export default {
     }
 
     // ── Puerta pública (altas.) ─────────────────────────────────────────────
-    // Aquí sólo quedan la comprobación de vida y el alta. El panel que hubo en
+    // Aquí sólo quedan la comprobación de vida, el alta y la solicitud de
+    // inscripción al torneo. El panel que hubo en
     // /admin, con su contraseña, ya no existe: quien conserve la dirección
     // antigua acaba en la zona privada, donde Access le pide identificarse.
     // El resto de rutas de administración no responden en este dominio.
@@ -419,6 +483,10 @@ export default {
         status: 302,
         headers: { Location: `https://${PRIVADO}/`, ...CAB_ADMIN },
       });
+    }
+
+    if (url.pathname === '/torneo' && request.method === 'POST') {
+      return inscripcionTorneo(request, env, cabeceras);
     }
 
     if (url.pathname !== '/alta' || request.method !== 'POST') {
