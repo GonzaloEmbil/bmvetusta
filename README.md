@@ -11,7 +11,7 @@ aplicarse a `admin.` ni a `altas.`: ahí las pone el worker (`worker/src`), y
 la regla pisaría la política del panel.
 
 ```
-Content-Security-Policy: default-src 'self'; script-src 'self' 'sha256-CaKRfClfoWY1tQefZ3Lr0zORa4XaHa1L/Kg0D19px0w=' https://static.cloudflareinsights.com; style-src 'self' 'unsafe-inline'; img-src 'self' data: https:; font-src 'self'; connect-src 'self' https://altas.balonmanovetusta.com https://sheets.googleapis.com https://cloudflareinsights.com; frame-src https://www.youtube-nocookie.com https://www.youtube.com https://www.google.com https://maps.google.com; media-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'self'; upgrade-insecure-requests
+Content-Security-Policy: default-src 'self'; script-src 'self' 'sha256-CaKRfClfoWY1tQefZ3Lr0zORa4XaHa1L/Kg0D19px0w=' https://static.cloudflareinsights.com; style-src 'self' 'unsafe-inline'; img-src 'self' data: https:; font-src 'self'; connect-src 'self' https://altas.balonmanovetusta.com https://sheets.googleapis.com https://cloudflareinsights.com; frame-src https://www.youtube-nocookie.com https://www.google.com https://maps.google.com; media-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'self'; upgrade-insecure-requests
 X-Frame-Options: SAMEORIGIN
 Referrer-Policy: strict-origin-when-cross-origin
 Permissions-Policy: camera=(), microphone=(), geolocation=(), payment=(), usb=(), bluetooth=(), serial=(), hid=(), midi=(), display-capture=()
@@ -29,7 +29,9 @@ Lo que implica al tocar la web:
   hasta poner en la regla la huella nueva (Chrome la escribe en la consola al
   bloquearlo).
 - **Los dominios externos van por lista.** Scripts: sólo los propios y la
-  analítica de Cloudflare. Iframes: YouTube y Google Maps. Peticiones
+  analítica de Cloudflare. Iframes: YouTube (sólo desde
+  `www.youtube-nocookie.com`, que no deja cookies; el `youtube.com` normal sí
+  las deja y no se admite) y Google Maps. Peticiones
   (`fetch`): el propio sitio, `altas.` y Google Sheets. Las imágenes sí
   admiten cualquier origen `https`. Si una página nueva incrusta algo de otro
   proveedor (Instagram, X, Vimeo…), hay que añadir su dominio a la regla o no
