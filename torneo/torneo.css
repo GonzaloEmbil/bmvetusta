@@ -285,6 +285,57 @@
     margin-bottom: 36px;
 }
 
+/* La foto y el vídeo de presentación, juntos y a la misma altura: el vídeo,
+   vertical, marca el alto de la fila y la foto se recorta para llenar el
+   resto. En pantallas estrechas van uno debajo del otro. */
+.t27-medios {
+    display: grid;
+    grid-template-columns: minmax(0, 2.9fr) minmax(0, 1fr);
+    gap: 20px;
+    margin-bottom: 36px;
+}
+
+.t27-medios picture {
+    position: relative;
+    display: block;
+    min-height: 0;
+}
+
+.t27-medios .t27-foto-ancha {
+    position: absolute;
+    inset: 0;
+    height: 100%;
+    margin: 0;
+    object-fit: cover;
+    object-position: 62% 50%;
+}
+
+.t27-video {
+    display: block;
+    width: 100%;
+    height: auto;
+    aspect-ratio: 9 / 16;
+    border-radius: 14px;
+    background: #05060c;
+    object-fit: cover;
+}
+
+@media (max-width: 860px) {
+    .t27-medios {
+        grid-template-columns: minmax(0, 1fr);
+    }
+
+    .t27-medios .t27-foto-ancha {
+        position: static;
+        height: auto;
+    }
+
+    .t27-video {
+        max-width: 320px;
+        margin: 0 auto;
+    }
+}
+
 /* Cuarta edición: la línea de ediciones y la parrilla de clubes */
 .t27-ediciones {
     display: grid;
