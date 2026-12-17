@@ -1,3 +1,20 @@
+// Google Analytics se retiró de la web en diciembre de 2026 (las estadísticas
+// las da Cloudflare, sin cookies). A quien ya nos visitaba le siguen quedando
+// en el navegador las cookies que dejó (_ga y _ga_<id>, dos años de vida, para
+// todo el dominio), así que se borran al entrar. Este bloque sobra a partir de
+// enero de 2029, cuando ya habrán caducado todas.
+(function () {
+    if (document.cookie.indexOf('_g') < 0) return;
+    var dominio = '.' + location.hostname.split('.').slice(-2).join('.');
+    document.cookie.split(';').forEach(function (c) {
+        var nombre = c.split('=')[0].trim();
+        if (!/^_(ga|gid|gat)(_|$)/.test(nombre)) return;
+        var caducada = nombre + '=; expires=Thu, 01 Jan 1970 00:00:00 GMT; path=/';
+        document.cookie = caducada + '; domain=' + dominio;
+        document.cookie = caducada;
+    });
+})();
+
 // Vídeo de la campaña (portada y ABÓNATE): el iframe de YouTube está oculto
 // sobre su miniatura y se muestra cuando termina de cargar. El aviso se
 // recoge aquí, en captura (el evento load no burbujea), y no con un onload en
