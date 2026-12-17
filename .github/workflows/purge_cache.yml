@@ -5,12 +5,24 @@ on:
     branches:
       - main  # Asegúrate de que tu rama se llame 'main'. Si es 'master', cámbialo aquí.
 
+# El trabajo no toca el repositorio: sin permisos sobre él.
+permissions: {}
+
 jobs:
   purge:
     runs-on: ubuntu-latest
     steps:
+      # Llamada directa a la API de Cloudflare, sin acciones de terceros: así
+      # el token no pasa por código ajeno que pueda cambiar sin avisar.
       - name: Purge cache
-        uses: jakejarvis/cloudflare-purge-action@master
         env:
           CLOUDFLARE_ZONE: ${{ secrets.CLOUDFLARE_ZONE_ID }}
           CLOUDFLARE_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+        run: |
+          respuesta=$(curl --silent --show-error --fail-with-body \
+            --request POST "https://api.cloudflare.com/client/v4/zones/${CLOUDFLARE_ZONE}/purge_cache" \
+            --header "Authorization: Bearer ${CLOUDFLARE_TOKEN}" \
+            --header "Content-Type: application/json" \
+            --data '{"purge_everything":true}')
+          echo "$respuesta"
+          echo "$respuesta" | grep -q '"success": *true'

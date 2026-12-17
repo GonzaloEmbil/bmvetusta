@@ -593,6 +593,22 @@ document.addEventListener('DOMContentLoaded', function() {
         return ahora >= inicio - 60 * 60000 && ahora <= inicio + 3 * 60 * 60000;
     }
 
+    // ── Datos de fuera, a HTML ──
+    // Nombres de equipos, pabellones y jugadores llegan de la federación y
+    // aquí se pintan montando HTML a mano. Todo dato que no sea nuestro pasa
+    // por escapar() antes de entrar en una cadena de HTML, para que se vea
+    // como texto y nunca se interprete como marcado.
+    function escapar(s) {
+        return String(s == null ? '' : s).replace(/[&<>"']/g, function(c) {
+            return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c];
+        });
+    }
+    // Un enlace que viene en los datos sólo se usa si es http(s): escapar no
+    // basta con una dirección «javascript:», que se ejecutaría al pulsarla.
+    function urlSegura(u) {
+        return /^https?:\/\//i.test(String(u || '')) ? String(u) : '';
+    }
+
     // ── Escudos de la federación ──
     // La federación los sirve en JPG enormes (hasta 3.000 px y 1 MB) y aquí
     // se pintan a 18–40 px. scripts/escudos.py (lo ejecuta la Action con los
@@ -612,8 +628,8 @@ document.addEventListener('DOMContentLoaded', function() {
         var atr = ' alt="" class="' + clase + '" loading="lazy" decoding="async">';
         if (!u) return porDefecto ? '<img src="' + porDefecto + '"' + atr : '';
         var local = escudoLocal(u, 'jpg');
-        if (!local) return '<img src="' + u + '"' + atr;
-        return '<img src="' + local + '" data-orig="' + u + '" onerror="this.onerror=null;this.src=this.getAttribute(\'data-orig\')"' + atr;
+        if (!local) return '<img src="' + escapar(u) + '"' + atr;
+        return '<img src="' + local + '" data-orig="' + escapar(u) + '" onerror="this.onerror=null;this.src=this.getAttribute(\'data-orig\')"' + atr;
     }
 
     function conRespaldo(api, estatico) {
@@ -698,19 +714,19 @@ document.addEventListener('DOMContentLoaded', function() {
                 else if (team.DIF < 0) { difClass = 'st-dif-neg'; difText = '' + team.DIF; }
 
                 tr.innerHTML =
-                    '<td class="st-pos">' + team.posicion + '</td>' +
+                    '<td class="st-pos">' + escapar(team.posicion) + '</td>' +
                     '<td><div class="st-team-cell">' +
                         (team.escudo ? imgEscudo(team.escudo, 'st-team-badge') : '') +
-                        '<span class="st-team-name">' + (team.nombre || '') + '</span>' +
+                        '<span class="st-team-name">' + escapar(team.nombre) + '</span>' +
                     '</div></td>' +
-                    '<td>' + team.PJ + '</td>' +
-                    '<td>' + team.PG + '</td>' +
-                    '<td>' + team.PE + '</td>' +
-                    '<td>' + team.PP + '</td>' +
-                    '<td class="st-hide-mobile">' + team.GF + '</td>' +
-                    '<td class="st-hide-mobile">' + team.GC + '</td>' +
-                    '<td class="' + difClass + '">' + difText + '</td>' +
-                    '<td><strong>' + team.puntos + '</strong></td>';
+                    '<td>' + escapar(team.PJ) + '</td>' +
+                    '<td>' + escapar(team.PG) + '</td>' +
+                    '<td>' + escapar(team.PE) + '</td>' +
+                    '<td>' + escapar(team.PP) + '</td>' +
+                    '<td class="st-hide-mobile">' + escapar(team.GF) + '</td>' +
+                    '<td class="st-hide-mobile">' + escapar(team.GC) + '</td>' +
+                    '<td class="' + difClass + '">' + escapar(difText) + '</td>' +
+                    '<td><strong>' + escapar(team.puntos) + '</strong></td>';
 
                 tbody.appendChild(tr);
             });
@@ -751,28 +767,29 @@ document.addEventListener('DOMContentLoaded', function() {
                 // (ver enDirecto); refrescarDirectos() lo revisa cada minuto
                 // por si la página se queda abierta.
                 var streamingHTML = '';
-                if (match.url_streaming) {
+                var directo = urlSegura(match.url_streaming);
+                if (directo) {
                     card.setAttribute('data-inicio', match.fecha || '');
                     if (enDirecto(match.fecha)) card.classList.add('en-directo');
                     streamingHTML =
                         '<div class="proximos-streaming">' +
-                            '<a href="' + match.url_streaming + '" target="_blank" rel="noopener noreferrer" title="Ver en directo">' +
+                            '<a href="' + escapar(directo) + '" target="_blank" rel="noopener noreferrer" title="Ver en directo">' +
                                 '<svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor"><polygon points="5 3 19 12 5 21 5 3"/></svg>' +
                             '</a>' +
                         '</div>';
                 }
 
                 card.innerHTML =
-                    '<div class="proximos-jornada">J<span>' + (match.jornada || '') + '</span></div>' +
+                    '<div class="proximos-jornada">J<span>' + escapar(match.jornada || '') + '</span></div>' +
                     imgEscudo(match.escudo_rival, 'proximos-badge', 'src/assets/escudo.png') +
                     '<div class="proximos-info">' +
-                        '<div class="proximos-rival">' + (match.rival || 'Rival') + '</div>' +
+                        '<div class="proximos-rival">' + escapar(match.rival || 'Rival') + '</div>' +
                         '<div class="proximos-localidad ' + localidadClass + '">' + localidad + '</div>' +
-                        ((match.pabellon || match.sede) ? '<div class="proximos-sede" title="' + (match.pabellon || match.sede) + '">' + (match.pabellon || match.sede) + '</div>' : '') +
+                        ((match.pabellon || match.sede) ? '<div class="proximos-sede" title="' + escapar(match.pabellon || match.sede) + '">' + escapar(match.pabellon || match.sede) + '</div>' : '') +
                     '</div>' +
                     '<div class="proximos-datetime' + (dt.pendiente ? ' sin-fecha' : '') + '">' +
-                        '<span class="proximos-date">' + dt.date + '</span>' +
-                        (dt.time ? '<span class="proximos-time">' + dt.time + '</span>' : '') +
+                        '<span class="proximos-date">' + escapar(dt.date) + '</span>' +
+                        (dt.time ? '<span class="proximos-time">' + escapar(dt.time) + '</span>' : '') +
                     '</div>' +
                     streamingHTML;
 
@@ -809,13 +826,13 @@ document.addEventListener('DOMContentLoaded', function() {
                 card.className = 'proximos-card ' + cardSideClass;
 
                 card.innerHTML =
-                    '<div class="proximos-jornada">J<span>' + (match.jornada || '') + '</span></div>' +
+                    '<div class="proximos-jornada">J<span>' + escapar(match.jornada || '') + '</span></div>' +
                     imgEscudo(match.escudo_rival, 'proximos-badge', 'src/assets/escudo.png') +
                     '<div class="proximos-info">' +
-                        '<div class="proximos-rival">' + (match.rival || 'Rival') + '</div>' +
+                        '<div class="proximos-rival">' + escapar(match.rival || 'Rival') + '</div>' +
                         '<div class="proximos-localidad ' + localidadClass + '">' + localidad + '</div>' +
                     '</div>' +
-                    '<div class="resultados-score ' + resultClass + '">' + scoreText + '</div>';
+                    '<div class="resultados-score ' + resultClass + '">' + escapar(scoreText) + '</div>';
 
                 container.appendChild(card);
             });
@@ -845,13 +862,13 @@ document.addEventListener('DOMContentLoaded', function() {
 
                 card.innerHTML =
                     '<div class="goleadores-pos"><span>' + (i + 1) + '</span></div>' +
-                    '<img src="' + photoSrc + '" alt="" class="goleadores-photo" loading="lazy">' +
+                    '<img src="' + escapar(photoSrc) + '" alt="" class="goleadores-photo" loading="lazy">' +
                     '<div class="goleadores-info">' +
-                        '<div class="goleadores-name">' + formatPlayerName(player.nombre) + '</div>' +
-                        '<div class="goleadores-stats">' + player.partidos + ' partidos · ' + player.media + ' goles/partido</div>' +
+                        '<div class="goleadores-name">' + escapar(formatPlayerName(String(player.nombre || ''))) + '</div>' +
+                        '<div class="goleadores-stats">' + escapar(player.partidos) + ' partidos · ' + escapar(player.media) + ' goles/partido</div>' +
                     '</div>' +
                     '<div class="goleadores-goals">' +
-                        '<span class="goleadores-goals-count">' + player.goles + '</span>' +
+                        '<span class="goleadores-goals-count">' + escapar(player.goles) + '</span>' +
                         '<span class="goleadores-goals-label">goles</span>' +
                     '</div>';
 
@@ -908,7 +925,7 @@ document.addEventListener('DOMContentLoaded', function() {
         function enlaceClasificacion(id, grupo) {
             var extLink = document.getElementById('standings-external-link');
             if (extLink && grupo) {
-                extLink.href = 'https://resultadosbalonmano.isquad.es/equipo.php?seleccion=0&id_equipo=' + id + '&id=' + grupo + '&id_superficie=1';
+                extLink.href = 'https://resultadosbalonmano.isquad.es/equipo.php?seleccion=0&id_equipo=' + encodeURIComponent(id) + '&id=' + encodeURIComponent(grupo) + '&id_superficie=1';
             }
         }
 
@@ -921,8 +938,8 @@ document.addEventListener('DOMContentLoaded', function() {
         // concreto de los suyos). `alCargar` recibe el paquete ya pintado.
         function cargarEquipo(id, grupo, alCargar) {
             setLoading();
-            var api = '/api/equipo/' + CURRENT_SEASON + '/' + id + '.json' + (grupo ? '?grupo=' + grupo : '');
-            conRespaldo(api, './data/' + CURRENT_SEASON + '/equipos/' + id + '.json?v=' + Date.now())
+            var api = '/api/equipo/' + CURRENT_SEASON + '/' + encodeURIComponent(id) + '.json' + (grupo ? '?grupo=' + encodeURIComponent(grupo) : '');
+            conRespaldo(api, './data/' + CURRENT_SEASON + '/equipos/' + encodeURIComponent(id) + '.json?v=' + Date.now())
                 .then(function(r) { if (!r.ok) throw new Error('datos ' + r.status); return r.json(); })
                 .then(function(j) {
                     // El banner del próximo partido viene en el paquete de Primera.
@@ -932,7 +949,7 @@ document.addEventListener('DOMContentLoaded', function() {
                     // El selector de categorías se rellena con la lista del paquete.
                     if (categoriaSelect && j.equipos && categoriaSelect.options.length < j.equipos.length) {
                         categoriaSelect.innerHTML = j.equipos.map(function(e) {
-                            return '<option value="' + e.id + '">' + e.nombre + '</option>';
+                            return '<option value="' + escapar(e.id) + '">' + escapar(e.nombre) + '</option>';
                         }).join('');
                         categoriaSelect.value = id;
                     }
@@ -944,7 +961,7 @@ document.addEventListener('DOMContentLoaded', function() {
                     mostrar(faseWrap, conFases);
                     if (conFases && faseSelect) {
                         faseSelect.innerHTML = j.grupos.map(function(g) {
-                            return '<option value="' + g.id + '">' + g.nombre + '</option>';
+                            return '<option value="' + escapar(g.id) + '">' + escapar(g.nombre) + '</option>';
                         }).join('');
                         faseSelect.value = j.grupo;
                     }
@@ -1270,7 +1287,6 @@ document.addEventListener('DOMContentLoaded', function() {
                 }).join('-');
             }).join(' ');
         }
-        function escapar(s) { return String(s || '').replace(/[&<>"]/g, function(c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); }
 
         // Los escudos de la federación son JPG con fondo blanco o negro. Se
         // piden a través del propio dominio (/api/escudo), se les quita el
@@ -1524,7 +1540,7 @@ document.addEventListener('DOMContentLoaded', function() {
                     : '<img class="st-escudo" src="' + VACIO + '"' + (escudo ? ' data-escudo="' + escapar(escudo) + '"' : '') + ' alt="">';
                 return '<div class="st-equipo' + (nuestro ? ' nuestro' : '') + (gana ? ' gana' : '') + '">' + img +
                     '<span class="st-nombre" title="' + escapar(nombre) + '">' + escapar(nombre) + '</span>' +
-                    (goles === null ? '' : '<span class="st-goles">' + goles + '</span>') +
+                    (goles === null ? '' : '<span class="st-goles">' + escapar(goles) + '</span>') +
                 '</div>';
             }
             function tarjeta(p) {
@@ -1545,7 +1561,7 @@ document.addEventListener('DOMContentLoaded', function() {
                     // va en su propio span para que el directo pueda cambiarla.
                     '<div class="st-cab"><span class="st-fecha">' +
                         DIAS[d.getDay()] + ', ' + d.getDate() + '/' + (d.getMonth() + 1) + ' · ' +
-                        (jugado ? '<span class="st-final">Final</span>' : '<span class="st-hora">' + horaTxt + '</span>') +
+                        (jugado ? '<span class="st-final">Final</span>' : '<span class="st-hora">' + escapar(horaTxt) + '</span>') +
                     '</span></div>' +
                     equipo(nombreLocal, p.escudo_local, p.nuestro_local, gl, jugado && gl > gv) +
                     equipo(nombreVisitante, p.escudo_visitante, p.nuestro_visitante, gv, jugado && gv > gl) +
@@ -1709,7 +1725,7 @@ document.addEventListener('DOMContentLoaded', function() {
         if (venue) {
             venue.setAttribute('data-sede', match.sede || '');
             venue.setAttribute('data-inicio', match.fecha || '');
-            venue.setAttribute('data-streaming', match.url_streaming ? '1' : '');
+            venue.setAttribute('data-streaming', urlSegura(match.url_streaming) ? '1' : '');
             actualizarDirectoBanner();
         }
         if (datetime) datetime.textContent = match.fecha_display || '';
@@ -1721,8 +1737,8 @@ document.addEventListener('DOMContentLoaded', function() {
         }
 
         // ── Enlace al directo ──
-        if (match.url_streaming) {
-            if (bannerLink) bannerLink.href = match.url_streaming;
+        if (urlSegura(match.url_streaming)) {
+            if (bannerLink) bannerLink.href = urlSegura(match.url_streaming);
         } else if (bannerLink) {
             // No streaming URL: make banner link non-clickable
             bannerLink.removeAttribute('href');
@@ -1753,7 +1769,7 @@ document.addEventListener('DOMContentLoaded', function() {
         if (!tarjeta) return;
         var pastilla = tarjeta.querySelector('.st-hora, .st-directo');
         if (!pastilla) return;
-        var url = proximoPrimera && proximoPrimera.url_streaming;
+        var url = urlSegura(proximoPrimera && proximoPrimera.url_streaming);
         var live = !!url && enDirecto(tarjeta.getAttribute('data-inicio'));
         if (live && !pastilla.classList.contains('st-directo')) {
             var a = document.createElement('a');

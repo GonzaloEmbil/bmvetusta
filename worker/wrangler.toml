@@ -4,7 +4,8 @@
 #   1. npm i -g wrangler && wrangler login
 #   2. wrangler d1 create bmvetusta-abonados      → copia el database_id aquí abajo
 #   3. wrangler d1 execute bmvetusta-abonados --remote --file=./schema.sql
-#   4. wrangler secret put ADMIN_TOKEN            → una contraseña larga a tu elección
+#   4. wrangler secret put ADMIN_TOKEN            → cadena larga al azar: sal de los límites por IP
+#      (no abre nada: al panel se entra sólo por Cloudflare Access)
 #   5. wrangler secret put RESEND_API_KEY         → opcional, para los avisos por correo
 #   6. wrangler deploy
 #
@@ -74,8 +75,10 @@ ACCESS_AUD = "1682a850cc47f07a3b6fb7e01436b4782026d8d1dd2acc2578776c6c81b264d1"
 # hacer phishing para entrar al panel). Se guarda como secreto de Cloudflare:
 #   npx wrangler secret put ACCESS_CORREOS --config worker/wrangler.toml
 # El código la lee igual con env.ACCESS_CORREOS. OJO: el secreto debe existir
-# ANTES del próximo `wrangler deploy`; si no, esta segunda cerradura se queda
-# vacía y solo protege Access.
+# ANTES de `wrangler deploy`. La lista es obligatoria: si falta o está vacía,
+# el Worker no deja entrar a nadie al panel (falla cerrado a propósito).
+# Para comprobar que existe, sin ver su valor:
+#   npx wrangler secret list --config worker/wrangler.toml
 
 # Programador: cada cinco minutos mira si hay campañas cuya hora ha llegado.
 [triggers]

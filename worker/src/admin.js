@@ -1,14 +1,15 @@
 /**
- * Página de administración de abonados.
+ * Panel de la zona privada: abonados, patrocinadores, campañas y redes.
  *
- * Se sirve DESDE EL WORKER, no desde GitHub Pages, y por eso el repositorio
- * no contiene ninguna credencial: este archivo es solo la interfaz. La clave
- * vive cifrada en los secretos de Cloudflare y las comprobaciones ocurren en
- * el servidor, así que clonar el repositorio no da acceso a nada.
+ * Se sirve DESDE EL WORKER, no desde GitHub Pages, y sólo en
+ * admin.balonmanovetusta.com, detrás de Cloudflare Access. Este archivo es
+ * solo la interfaz: el repositorio no contiene ninguna credencial y las
+ * comprobaciones ocurren en el servidor (acceso.js), así que clonarlo no da
+ * acceso a nada.
  *
- * La sesión viaja en una cabecera Authorization, no en una cookie: así no hay
- * superficie para CSRF, porque un sitio ajeno no puede añadir cabeceras ni
- * leer el sessionStorage de otro origen.
+ * No hay contraseña ni sesión propia. La identidad viaja en la cookie de
+ * Access, y como el navegador la manda sola, el servidor sólo acepta
+ * escrituras cuyo Origin sea el del propio panel.
  */
 // Escudo en versión oscura (la de fondos claros), reducido a 96px e incrustado
 // como data: URI. Va dentro del HTML a propósito: el panel no carga ningún
@@ -52,12 +53,6 @@ button.pri:hover{background:#000}
 button:disabled{opacity:.5;cursor:default}
 main{padding:22px}
 /* Acceso */
-#login{max-width:340px;margin:12vh auto;text-align:center}
-#login h2{font-size:1.3rem;margin:0 0 6px}
-#login p{color:var(--t3);margin:0 0 22px;font-size:.92rem}
-#login input{width:100%;padding:13px 14px;border:1.5px solid var(--l2);border-radius:10px;font:inherit;margin-bottom:12px}
-#login input:focus{outline:none;border-color:var(--t);box-shadow:0 0 0 3px rgba(20,22,26,.12)}
-#login button{width:100%}
 .msg{font-size:.9rem;margin-top:12px;min-height:20px}
 .msg.bad{color:var(--err)}
 /* Resumen.
@@ -462,14 +457,6 @@ dialog#descarga::backdrop{background:rgba(20,22,26,.45)}
 </style>
 </head>
 <body>
-<div id="login">
-  <h2>Abonados 2026/2027</h2>
-  <p>Introduce la clave de administración</p>
-  <input type="password" id="clave" autocomplete="current-password" placeholder="Clave">
-  <button class="pri" id="entrar">Entrar</button>
-  <p class="msg" id="login-msg"></p>
-</div>
-
 <div id="panel" hidden>
   <div class="cuerpo">
   <aside class="lateral">
@@ -488,7 +475,6 @@ dialog#descarga::backdrop{background:rgba(20,22,26,.45)}
         <button class="sub" id="tab-anterior" data-vista="anterior" aria-controls="vista-anterior">2025/2026</button>
       </div>
       </div>
-      <!-- Sólo tras Access: las campañas no existen en el panel antiguo. -->
       <div class="grupo" id="sec-campanas">
       <button class="seccion" data-ir="campanas">
         <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m3 11 18-5v12L3 13v-2z"/><path d="M11.6 16.8a3 3 0 1 1-5.8-1.6"/></svg>
@@ -940,78 +926,29 @@ dialog#descarga::backdrop{background:rgba(20,22,26,.45)}
 <script>
 (function(){
   'use strict';
-  // La sesión se guarda en sessionStorage: muere al cerrar la pestaña y no se
-  // envía sola en peticiones de otros sitios, al contrario que una cookie.
-  var SES = 'bmv_admin_ses';
   var datos = [];
   var anteriores = [];
   var filtroAnterior = 'todos';
   var filtroPago = 'todos';
 
-  // Los rellena el servidor al servir la página. Tras Access la identidad ya
-  // está resuelta, así que no hay pantalla de clave ni sesión que guardar.
-  var POR_ACCESS = __POR_ACCESS__;
+  // Lo rellena el servidor al servir la página: el correo con el que Access
+  // ha identificado a quien entra.
   var CORREO = __CORREO__;
 
-  function ses(){ try { return sessionStorage.getItem(SES) || ''; } catch(e){ return ''; } }
-  function guardar(v){ try { v ? sessionStorage.setItem(SES,v) : sessionStorage.removeItem(SES); } catch(e){} }
   function esc(s){ return String(s==null?'':s).replace(/[&<>"]/g,function(c){
     return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]; }); }
 
+  // La autorización viaja en la cookie de Access, que el navegador manda
+  // sola. Un 401 es que esa sesión ya no vale: al recargar, Access vuelve a
+  // pedir la identidad.
   function api(ruta, opts){
-    opts = opts || {};
-    // Tras Access la autorización viaja en su propia cookie, que el navegador
-    // manda sola: añadir una cabecera nuestra aquí no pintaría nada.
-    if (!POR_ACCESS) {
-      opts.headers = Object.assign({'Authorization':'Bearer '+ses()}, opts.headers||{});
-    }
-    return fetch(ruta, opts).then(function(r){
-      if (r.status === 401) {
-        if (POR_ACCESS) { location.reload(); throw new Error('401'); }
-        guardar(''); pintarAcceso('La sesión ha caducado.'); throw new Error('401');
-      }
+    return fetch(ruta, opts || {}).then(function(r){
+      if (r.status === 401) { location.reload(); throw new Error('401'); }
       return r;
     });
   }
 
-  function pintarAcceso(msg){
-    document.getElementById('panel').hidden = true;
-    document.getElementById('login').hidden = false;
-    var m = document.getElementById('login-msg');
-    m.textContent = msg || '';
-    m.className = 'msg' + (msg ? ' bad' : '');
-  }
-
-  document.getElementById('entrar').addEventListener('click', entrar);
-  document.getElementById('clave').addEventListener('keydown', function(e){ if(e.key==='Enter') entrar(); });
-
-  function entrar(){
-    var btn = document.getElementById('entrar');
-    var m = document.getElementById('login-msg');
-    btn.disabled = true; m.className='msg'; m.textContent='Comprobando…';
-    fetch('/admin/login', {
-      method:'POST', headers:{'Content-Type':'application/json'},
-      body: JSON.stringify({ clave: document.getElementById('clave').value })
-    }).then(function(r){ return r.json().then(function(j){ return {s:r.status,j:j}; }); })
-      .then(function(res){
-        btn.disabled = false;
-        if (res.s === 200 && res.j.sesion) {
-          guardar(res.j.sesion);
-          document.getElementById('clave').value = '';
-          abrirPanel();
-          return;
-        }
-        m.className='msg bad';
-        m.textContent = res.s === 429
-          ? 'Demasiados intentos. Prueba dentro de un rato.'
-          : 'Clave incorrecta.';
-      }).catch(function(){
-        btn.disabled = false; m.className='msg bad'; m.textContent='No hay conexión con el servidor.';
-      });
-  }
-
   function abrirPanel(){
-    document.getElementById('login').hidden = true;
     document.getElementById('panel').hidden = false;
     cargar();
   }
@@ -1028,8 +965,8 @@ dialog#descarga::backdrop{background:rgba(20,22,26,.45)}
       return true;
     }).catch(function(){ m.className='msg bad'; m.textContent='No se han podido cargar los datos.'; return false; });
     return Promise.all([actual, cargarAnteriores(), cargarPatrocinadores(),
-      POR_ACCESS ? cargarCampanas() : true, POR_ACCESS ? cargarProspectos() : true,
-      POR_ACCESS && resultadosCargados && !document.getElementById('vista-resultados').hidden ? cargarResultados() : true])
+      cargarCampanas(), cargarProspectos(),
+      resultadosCargados && !document.getElementById('vista-resultados').hidden ? cargarResultados() : true])
       .then(function(r){ return r.every(Boolean); });
   }
 
@@ -1422,9 +1359,7 @@ dialog#descarga::backdrop{background:rgba(20,22,26,.45)}
     });
   });
   document.getElementById('salir').addEventListener('click', function(){
-    if (POR_ACCESS) { location.href = '/cdn-cgi/access/logout'; return; }
-    guardar(''); pintarAcceso('');
-    document.getElementById('login').hidden = false;
+    location.href = '/cdn-cgi/access/logout';
   });
 
 ${DESCARGAS_JS}
@@ -1434,29 +1369,24 @@ ${RESULTADOS_JS}
 ${GRAFICA_JS}
 ${MVP_JS}
 ${CARTEL_JS}
-  if (!POR_ACCESS) {
-    document.getElementById('sec-campanas').hidden = true;
-    document.getElementById('tab-posibles').hidden = true;
-    document.getElementById('sec-resultados').hidden = true;
-  }
   if (location.hash === '#2025-26') mostrar('anterior');
-  else if (POR_ACCESS && location.hash === '#campanas') mostrar('campanas');
-  else if (POR_ACCESS && location.hash === '#nueva') nuevaCampana();
+  else if (location.hash === '#campanas') mostrar('campanas');
+  else if (location.hash === '#nueva') nuevaCampana();
   else if (location.hash === '#patrocinadores-2026-27') mostrar('patro2627');
   else if (location.hash === '#patrocinadores-2025-26') mostrar('patro2526');
-  else if (POR_ACCESS && (location.hash === '#patrocinadores-candidatos' || location.hash === '#patrocinadores-posibles')) mostrar('posibles');
-  else if (POR_ACCESS && location.hash === '#resultados') mostrar('resultados');
-  else if (POR_ACCESS && location.hash === '#partido') mostrar('cartel');
-  else if (POR_ACCESS && location.hash === '#mvp') mostrar('mvp');
+  else if (location.hash === '#patrocinadores-candidatos' || location.hash === '#patrocinadores-posibles') mostrar('posibles');
+  else if (location.hash === '#resultados') mostrar('resultados');
+  else if (location.hash === '#partido') mostrar('cartel');
+  else if (location.hash === '#mvp') mostrar('mvp');
 
-  if (POR_ACCESS && CORREO) {
+  if (CORREO) {
     var q = document.getElementById('quien');
     q.textContent = CORREO;
     q.title = CORREO;
     q.hidden = false;
   }
 
-  if (POR_ACCESS || ses()) abrirPanel(); else pintarAcceso('');
+  abrirPanel();
 })();
 </script>
 </body>

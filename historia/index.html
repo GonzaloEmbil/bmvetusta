@@ -14,7 +14,7 @@
     <link rel="icon" type="image/png" sizes="192x192" href="../src/assets/favicon.png">
     <link rel="icon" type="image/png" sizes="128x128" href="../src/assets/favicon-128.png">
     <link rel="apple-touch-icon" href="../src/assets/apple-touch-icon.png">
-    <link rel="stylesheet" href="../style.css?v=campana-99">
+    <link rel="stylesheet" href="../style.css?v=campana-100">
     <style>
         /* Lo resaltado en los textos: blanco y en negrita, como el resto
            del párrafo pero más grueso. */
@@ -238,7 +238,7 @@
         </div>
     </footer>
 
-    <script data-cfasync="false" src="../script.js?v=campana-99"></script>
+    <script data-cfasync="false" src="../script.js?v=campana-100"></script>
     <script>
     (function() {
         // La tabla sale del JSON estático que genera la Action de GitHub.
@@ -249,6 +249,8 @@
         // la Action haya corrido). Si el worker no responde en 5 s, se
         // queda la del JSON.
         var TEMPORADA = { code: '2627', label: '2026/2027' };
+        // Lo que llega de la federación se pinta como texto, nunca como HTML.
+        function escapar(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function(c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
         var cacheBust = '?v=' + Date.now();
         var estatico = fetch('../data/historia.json' + cacheBust)
             .then(function(r) { return r.ok ? r.json() : []; })
@@ -315,28 +317,28 @@
                         var span = 1;
                         for (var j = idx + 1; j < data.length && data[j].temporada === s.temporada; j++) span++;
                         var label = s.temporada + (s.en_curso ? ' *' : '');
-                        temporadaCell = '<td class="historia-season" rowspan="' + span + '">' + label + '</td>';
+                        temporadaCell = '<td class="historia-season" rowspan="' + span + '">' + escapar(label) + '</td>';
                     } else {
-                        temporadaCell = '<td class="historia-season">' + s.temporada + (s.en_curso ? ' *' : '') + '</td>';
+                        temporadaCell = '<td class="historia-season">' + escapar(s.temporada) + (s.en_curso ? ' *' : '') + '</td>';
                     }
 
                     tr.innerHTML =
                         temporadaCell +
-                        '<td>' + (s.division || '') + '</td>' +
+                        '<td>' + escapar(s.division || '') + '</td>' +
                         '<td class="historia-fase">' +
-                            '<span class="fase-full">' + (s.fase || '') + '</span>' +
-                            '<span class="fase-abbr">' + (faseAbbr[s.fase] || s.fase || '') + '</span>' +
+                            '<span class="fase-full">' + escapar(s.fase || '') + '</span>' +
+                            '<span class="fase-abbr">' + escapar(faseAbbr[s.fase] || s.fase || '') + '</span>' +
                             (s.ascenso ? ' <span class="historia-ascenso">&#9650;</span>' : '') +
                         '</td>' +
-                        '<td class="historia-highlight">' + s.pos + 'º</td>' +
-                        '<td class="historia-highlight">' + s.puntos + '</td>' +
-                        '<td>' + s.PJ + '</td>' +
-                        '<td>' + s.PG + '</td>' +
-                        '<td>' + s.PE + '</td>' +
-                        '<td>' + s.PP + '</td>' +
-                        '<td>' + s.GF + '</td>' +
-                        '<td>' + s.GC + '</td>' +
-                        '<td class="' + difClass + '">' + difText + '</td>';
+                        '<td class="historia-highlight">' + escapar(s.pos) + 'º</td>' +
+                        '<td class="historia-highlight">' + escapar(s.puntos) + '</td>' +
+                        '<td>' + escapar(s.PJ) + '</td>' +
+                        '<td>' + escapar(s.PG) + '</td>' +
+                        '<td>' + escapar(s.PE) + '</td>' +
+                        '<td>' + escapar(s.PP) + '</td>' +
+                        '<td>' + escapar(s.GF) + '</td>' +
+                        '<td>' + escapar(s.GC) + '</td>' +
+                        '<td class="' + difClass + '">' + escapar(difText) + '</td>';
                     tbody.appendChild(tr);
                 });
                 // Add footnote if any season is en_curso
@@ -364,7 +366,8 @@
         var cacheBust = '?v=' + Date.now();
 
         function clave(n) { return String(n || '').replace(/\s+,/g, ',').replace(/\s+/g, ' ').trim().toUpperCase(); }
-        function escapar(s) { return String(s || '').replace(/[&<>"]/g, function(c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); }
+        // Lo que llega de la federación se pinta como texto, nunca como HTML.
+        function escapar(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function(c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
         // «FERNANDEZ GRANDA, PABLO» → «Pablo Fernandez Granda»
         var MENUDAS = ['DE', 'DEL', 'LA', 'LAS', 'LOS', 'Y', 'DA', 'DOS'];
         function nombre(raw) {
@@ -391,9 +394,9 @@
                     '<span class="hg-jugador"><span class="hg-nombre">' + escapar(nombre(p.nombre)) + '</span>' +
                     // Espacios duros dentro de cada dato: en móvil la línea
                     // sólo se parte por los puntos.
-                    '<span class="hg-datos">' + p.partidos + '&nbsp;partidos · ' + media + '&nbsp;goles/partido · ' + temps.replace(' ', '&nbsp;') + '</span></span>' +
-                    '<span class="hg-goles"><span class="hg-goles-num">' + goles + '</span>' +
-                    '<span class="hg-goles-txt"><span>' + p.liga + ' liga</span><span class="hg-sep"> · </span><span>' + p.copa + ' copa</span></span></span>' +
+                    '<span class="hg-datos">' + escapar(p.partidos) + '&nbsp;partidos · ' + escapar(media) + '&nbsp;goles/partido · ' + temps.replace(' ', '&nbsp;') + '</span></span>' +
+                    '<span class="hg-goles"><span class="hg-goles-num">' + escapar(goles) + '</span>' +
+                    '<span class="hg-goles-txt"><span>' + escapar(p.liga) + ' liga</span><span class="hg-sep"> · </span><span>' + escapar(p.copa) + ' copa</span></span></span>' +
                 '</div>';
             }).join('');
         }

@@ -2,7 +2,7 @@
  * Candidatos a patrocinador: la lista de empresas a las que el club piensa
  * dirigirse, con sus datos de contacto y unas notas.
  *
- * Sólo existe tras Cloudflare Access (el panel antiguo con clave no la ve) y
+ * Sólo existe tras Cloudflare Access, como el resto del panel, y
  * sólo guarda datos de empresa publicados por ellas mismas: web, teléfono y
  * correo genérico, más de dónde salió cada una. No es una lista para
  * campañas: el contacto es uno a uno, desde el correo del club.

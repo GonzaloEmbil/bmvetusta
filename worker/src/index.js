@@ -3,10 +3,13 @@
  * Cloudflare Worker. Recibe el formulario de /abonate/alta.html, valida en
  * servidor, guarda en D1 y avisa por correo.
  *
- * Rutas:
+ * Rutas en altas.balonmanovetusta.com (públicas):
  *   POST /alta          → alta nueva. Devuelve { ok: true, numero }
- *   GET  /export.csv    → listado completo. Requiere ?token=ADMIN_TOKEN
  *   GET  /              → comprobación de vida
+ *
+ * El panel y todos los datos de socios viven sólo en
+ * admin.balonmanovetusta.com, detrás de Cloudflare Access. No hay contraseña
+ * ni token que abra nada: ni cabecera ni parámetro en la dirección.
  */
 
 import { ADMIN_HTML } from './admin.js';
@@ -101,20 +104,10 @@ function validar(d) {
 // ── Seguridad ──────────────────────────────────────────────────────────────
 
 /**
- * Comparación en tiempo constante. Con `!==` el número de caracteres que
- * coinciden se nota en el tiempo de respuesta y permite adivinar el token
- * carácter a carácter.
+ * Hash de la IP: permite contar intentos sin guardar la IP en claro.
+ * ADMIN_TOKEN ya no es una clave de acceso: sólo hace de sal, para que el
+ * hash no se pueda deshacer probando direcciones.
  */
-function igualSeguro(a, b) {
-  const A = new TextEncoder().encode(String(a || ''));
-  const B = new TextEncoder().encode(String(b || ''));
-  if (A.length !== B.length) return false;
-  let d = 0;
-  for (let i = 0; i < A.length; i++) d |= A[i] ^ B[i];
-  return d === 0;
-}
-
-/** Hash de la IP: permite contar intentos sin guardar la IP en claro. */
 async function hashIP(request, env) {
   const ip = request.headers.get('CF-Connecting-IP') || '0';
   const datos = new TextEncoder().encode(ip + '|' + (env.ADMIN_TOKEN || 'sal'));
@@ -124,9 +117,6 @@ async function hashIP(request, env) {
 
 /**
  * Consulta si se ha excedido el límite de intentos, SIN apuntar uno nuevo.
- * Separar la consulta del apunte permite contar sólo lo que interesa: en el
- * acceso y en la descarga se apuntan únicamente los FALLOS, porque contar
- * también los aciertos dejaba fuera a quien usa el panel con normalidad.
  * Las filas viejas se borran aquí, así no hace falta tarea programada.
  */
 async function excedeLimite(env, ipHash, ruta, maximo, ventanaSeg) {
@@ -142,59 +132,6 @@ async function excedeLimite(env, ipHash, ruta, maximo, ventanaSeg) {
 async function apuntarIntento(env, ipHash, ruta) {
   await env.DB.prepare('INSERT INTO limites (ip_hash, ruta, ts) VALUES (?,?,?)')
     .bind(ipHash, ruta, Math.floor(Date.now() / 1000)).run();
-}
-
-/** Borra los intentos de una IP: se llama tras un acierto. */
-async function limpiarIntentos(env, ipHash, ruta) {
-  await env.DB.prepare('DELETE FROM limites WHERE ruta = ? AND ip_hash = ?')
-    .bind(ruta, ipHash).run();
-}
-
-// ── Sesión de administración ───────────────────────────────────────────────
-//
-// La sesión es un testigo firmado con HMAC-SHA256: "caducidad.firma". No se
-// guarda nada en servidor, y como la firma sólo se puede generar con el
-// secreto, no se puede falsificar. Viaja en la cabecera Authorization, no en
-// una cookie, para que no exista superficie de CSRF.
-
-const SESION_HORAS = 8;
-
-async function claveHmac(env) {
-  return crypto.subtle.importKey(
-    'raw',
-    new TextEncoder().encode('sesion|' + (env.ADMIN_TOKEN || '')),
-    { name: 'HMAC', hash: 'SHA-256' },
-    false,
-    ['sign']
-  );
-}
-
-function b64url(bytes) {
-  return btoa(String.fromCharCode(...new Uint8Array(bytes)))
-    .replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
-}
-
-async function firmar(env, mensaje) {
-  const f = await crypto.subtle.sign('HMAC', await claveHmac(env), new TextEncoder().encode(mensaje));
-  return b64url(f);
-}
-
-async function crearSesion(env) {
-  const exp = String(Date.now() + SESION_HORAS * 3600 * 1000);
-  return exp + '.' + (await firmar(env, exp));
-}
-
-async function sesionValida(env, testigo) {
-  const partes = String(testigo || '').split('.');
-  if (partes.length !== 2) return false;
-  const [exp, firma] = partes;
-  if (!/^\d+$/.test(exp) || Date.now() > Number(exp)) return false;
-  return igualSeguro(firma, await firmar(env, exp));
-}
-
-/** Extrae el testigo de la cabecera Authorization. */
-function testigoDe(request) {
-  return (request.headers.get('Authorization') || '').replace(/^Bearer\s+/i, '');
 }
 
 /** Cabeceras para todo lo administrativo: nada de caché ni de indexación. */
@@ -220,14 +157,13 @@ const CSP_PANEL = {
 };
 
 /**
- * El panel es el mismo en las dos puertas. Lo único que cambia es quién dice
- * que puedes pasar: tras Access no hay pantalla de clave, porque la identidad
- * ya está resuelta y pedir una contraseña encima sólo sería ceremonia.
+ * El panel sólo se sirve tras Access: la identidad ya está resuelta, así que
+ * no hay pantalla de clave. Lo único que se rellena es el correo de quien
+ * entra, para enseñarlo en la cabecera. Va como función para que un «$» en
+ * el correo no se interprete como patrón de sustitución.
  */
-function panelHtml(porAccess, correo) {
-  return ADMIN_HTML
-    .replace('__POR_ACCESS__', porAccess ? 'true' : 'false')
-    .replace('__CORREO__', JSON.stringify(correo || ''));
+function panelHtml(correo) {
+  return ADMIN_HTML.replace('__CORREO__', () => JSON.stringify(correo || ''));
 }
 
 /** Lo único que ve quien llegue a la zona privada sin pasar por Access. */
@@ -296,6 +232,116 @@ const json = (obj, status, extra) =>
     headers: { 'Content-Type': 'application/json; charset=utf-8', ...(extra || {}) },
   });
 
+// ── Abonados, socios anteriores y patrocinadores ───────────────────────────
+
+/**
+ * Datos del panel. Sólo se llama desde la zona privada, con el correo que ha
+ * validado Access; si llega sin él no responde nada, para que un descuido al
+ * enrutar no deje estos datos a la vista.
+ */
+async function rutasAbonados(request, env, url, correo) {
+  if (!correo) return null;
+
+  if (url.pathname === '/admin/datos' && request.method === 'GET') {
+    // Cada socio es una fila. Los asociados traen el nombre de su titular
+    // resuelto aquí, para que el panel no tenga que cruzarlo.
+    const { results } = await env.DB.prepare(
+      `SELECT a.id, a.creado, a.modalidad, a.pago, a.importe, a.pagado, a.nombre,
+              a.dni, a.nacimiento, a.telefono, a.email, a.localidad, a.imagen,
+              a.comunicaciones, a.tutor, a.titular_id, a.parentesco,
+              t.nombre AS titular_nombre
+         FROM abonados a
+         LEFT JOIN abonados t ON t.id = a.titular_id
+        -- De menor a mayor número. Los abonos siguen saliendo agrupados
+        -- sin pedirlo: las personas incluidas se insertan justo después de
+        -- su titular, así que cada abono es un bloque de ids consecutivos.
+        ORDER BY a.id`
+    ).all();
+    const abonados = (results || []).map((r) => ({
+      ...r,
+      pagado: !!r.pagado,
+      tutor: r.tutor ? JSON.parse(r.tutor) : null,
+    }));
+    return json({ ok: true, abonados }, 200, CAB_ADMIN);
+  }
+
+  if (url.pathname === '/admin/patrocinadores' && request.method === 'GET') {
+    const { results } = await env.DB.prepare(
+      'SELECT id, temporada, nombre, categoria, email, telefono, web, logo FROM patrocinadores ORDER BY temporada, orden, id'
+    ).all();
+    return json({ ok: true, patrocinadores: results || [] }, 200, CAB_ADMIN);
+  }
+
+  if (url.pathname === '/admin/anteriores' && request.method === 'GET') {
+    const { results: anteriores } = await env.DB.prepare(
+      `SELECT id, numero, nombre, dni, telefono, email, titular, cuota, alta, pago,
+              localidad, imagen, comunicaciones, modalidad, importe, pagado, fecha_pago
+         FROM socios_anteriores
+        WHERE temporada = ?
+        -- Por número de socio; los que Cluber dejó sin número, al final.
+        ORDER BY numero IS NULL, numero, id`
+    ).bind(TEMPORADA_ANTERIOR).all();
+    const { results: actuales } = await env.DB.prepare(
+      'SELECT id, nombre, dni FROM abonados WHERE temporada = ?'
+    ).bind(TEMPORADA).all();
+    const socios = (anteriores || []).map((s) => ({
+      ...s, renovado: renovacion(s, actuales || []),
+    }));
+    return json({ ok: true, temporada: TEMPORADA_ANTERIOR, socios }, 200, CAB_ADMIN);
+  }
+
+  if (url.pathname === '/admin/pagado' && request.method === 'POST') {
+    let body = {};
+    try { body = await request.json(); } catch { /* nada */ }
+    const id = parseInt(body.id, 10);
+    if (!Number.isInteger(id) || id < 1) return json({ ok: false }, 400, CAB_ADMIN);
+    // El pago es del abono, no de cada socio: se marca el grupo entero,
+    // titular y asociados, para que no queden estados incoherentes.
+    const { results } = await env.DB.prepare(
+      'SELECT COALESCE(titular_id, id) AS grupo FROM abonados WHERE id = ?'
+    ).bind(id).all();
+    const grupo = results[0] && results[0].grupo;
+    if (!grupo) return json({ ok: false }, 404, CAB_ADMIN);
+    await env.DB.prepare('UPDATE abonados SET pagado = ? WHERE id = ? OR titular_id = ?')
+      .bind(body.pagado ? 1 : 0, grupo, grupo).run();
+    return json({ ok: true, grupo }, 200, CAB_ADMIN);
+  }
+
+  // Exportación para el club: rellenar carnés, cuadrar transferencias. Se
+  // abre desde el navegador con la sesión de Access ya iniciada.
+  if (url.pathname === '/export.csv' && request.method === 'GET') {
+    const { results } = await env.DB.prepare(
+      'SELECT * FROM abonados ORDER BY id'
+    ).all();
+    const cols = ['id', 'titular_id', 'parentesco', 'creado', 'modalidad', 'pago',
+      'importe', 'pagado', 'nombre', 'dni', 'nacimiento', 'telefono', 'email',
+      'localidad', 'imagen', 'comunicaciones', 'tutor'];
+    // Entrecomillar protege el FORMATO (comas, saltos de línea), pero no
+    // impide que Excel o Google Sheets ejecuten como fórmula una celda que
+    // empiece por = + - @ (o tabulador/retorno). Como el nombre, la
+    // localidad o el parentesco los escribe quien rellena el alta, un
+    // apóstrofo delante fuerza a leerlos como texto (no se muestra en la
+    // hoja) y desactiva la inyección de fórmulas.
+    const escapar = (v) => {
+      let s = String(v == null ? '' : v);
+      if (/^[=+\-@\t\r]/.test(s)) s = "'" + s;
+      return `"${s.replace(/"/g, '""')}"`;
+    };
+    const csv = [cols.join(';')]
+      .concat((results || []).map((r) => cols.map((c) => escapar(r[c])).join(';')))
+      .join('\r\n');
+    return new Response('﻿' + csv, {
+      headers: {
+        'Content-Type': 'text/csv; charset=utf-8',
+        'Content-Disposition': 'attachment; filename="abonados-2026-2027.csv"',
+        ...CAB_ADMIN,
+      },
+    });
+  }
+
+  return null;
+}
+
 // ── Worker ─────────────────────────────────────────────────────────────────
 
 export default {
@@ -346,171 +392,32 @@ export default {
       if (resultados) return resultados;
       const senior = await rutasSenior(request, env, ctx, url);
       if (senior) return senior;
-      // Dentro sólo vive, por ahora, el panel de abonados. Cuando haya más
-      // secciones, la raíz pasará a ser un índice y cada una tendrá su ruta.
+      const abonados = await rutasAbonados(request, env, url, porAccess);
+      if (abonados) return abonados;
+      // La página se sirve desde aquí, no desde GitHub Pages: el repositorio
+      // sólo contiene su código, sin credenciales.
       if (url.pathname === '/' || url.pathname === '/abonados') {
-        return new Response(panelHtml(true, porAccess), {
+        return new Response(panelHtml(porAccess), {
           headers: { 'Content-Type': 'text/html; charset=utf-8', ...CAB_ADMIN, ...CSP_PANEL },
         });
       }
+      // Nada de la zona privada sigue hacia las rutas públicas de abajo.
+      return json({ ok: false, error: 'ruta' }, 404, CAB_ADMIN);
     }
 
+    // ── Puerta pública (altas.) ─────────────────────────────────────────────
+    // Aquí sólo quedan la comprobación de vida y el alta. El panel que hubo en
+    // /admin, con su contraseña, ya no existe: quien conserve la dirección
+    // antigua acaba en la zona privada, donde Access le pide identificarse.
+    // El resto de rutas de administración no responden en este dominio.
     if (url.pathname === '/') {
       return json({ ok: true }, 200);
     }
 
-    // ── Administración ──────────────────────────────────────────────────
-    // La página se sirve desde aquí, no desde GitHub Pages: el repositorio
-    // sólo contiene su código, sin credenciales, y sin clave no devuelve
-    // ningún dato.
-
     if (url.pathname === '/admin' && request.method === 'GET') {
-      return new Response(panelHtml(false, null), {
-        headers: { 'Content-Type': 'text/html; charset=utf-8', ...CAB_ADMIN, ...CSP_PANEL },
-      });
-    }
-
-    if (url.pathname === '/admin/login' && request.method === 'POST') {
-      const ipHash = await hashIP(request, env);
-      if (await excedeLimite(env, ipHash, 'login', 8, 3600)) {
-        return json({ ok: false, error: 'limite' }, 429, CAB_ADMIN);
-      }
-      let body = {};
-      try { body = await request.json(); } catch { /* clave vacía */ }
-      if (!env.ADMIN_TOKEN || !igualSeguro(body.clave, env.ADMIN_TOKEN)) {
-        await apuntarIntento(env, ipHash, 'login');   // sólo cuentan los fallos
-        return json({ ok: false }, 401, CAB_ADMIN);
-      }
-      await limpiarIntentos(env, ipHash, 'login');    // el acierto libera el contador
-      return json({ ok: true, sesion: await crearSesion(env) }, 200, CAB_ADMIN);
-    }
-
-    if (url.pathname === '/admin/datos' && request.method === 'GET') {
-      // Dos formas de estar autorizado: haber pasado por Access en el dominio
-      // privado, o traer la sesión firmada del panel antiguo.
-      if (!porAccess && !(await sesionValida(env, testigoDe(request)))) {
-        return json({ ok: false }, 401, CAB_ADMIN);
-      }
-      // Cada socio es una fila. Los asociados traen el nombre de su titular
-      // resuelto aquí, para que el panel no tenga que cruzarlo.
-      const { results } = await env.DB.prepare(
-        `SELECT a.id, a.creado, a.modalidad, a.pago, a.importe, a.pagado, a.nombre,
-                a.dni, a.nacimiento, a.telefono, a.email, a.localidad, a.imagen,
-                a.comunicaciones, a.tutor, a.titular_id, a.parentesco,
-                t.nombre AS titular_nombre
-           FROM abonados a
-           LEFT JOIN abonados t ON t.id = a.titular_id
-          -- De menor a mayor número. Los abonos siguen saliendo agrupados
-          -- sin pedirlo: las personas incluidas se insertan justo después de
-          -- su titular, así que cada abono es un bloque de ids consecutivos.
-          ORDER BY a.id`
-      ).all();
-      const abonados = (results || []).map((r) => ({
-        ...r,
-        pagado: !!r.pagado,
-        tutor: r.tutor ? JSON.parse(r.tutor) : null,
-      }));
-      return json({ ok: true, abonados }, 200, CAB_ADMIN);
-    }
-
-    if (url.pathname === '/admin/patrocinadores' && request.method === 'GET') {
-      if (!porAccess && !(await sesionValida(env, testigoDe(request)))) {
-        return json({ ok: false }, 401, CAB_ADMIN);
-      }
-      const { results } = await env.DB.prepare(
-        'SELECT id, temporada, nombre, categoria, email, telefono, web, logo FROM patrocinadores ORDER BY temporada, orden, id'
-      ).all();
-      return json({ ok: true, patrocinadores: results || [] }, 200, CAB_ADMIN);
-    }
-
-    if (url.pathname === '/admin/anteriores' && request.method === 'GET') {
-      if (!porAccess && !(await sesionValida(env, testigoDe(request)))) {
-        return json({ ok: false }, 401, CAB_ADMIN);
-      }
-      const { results: anteriores } = await env.DB.prepare(
-        `SELECT id, numero, nombre, dni, telefono, email, titular, cuota, alta, pago,
-                localidad, imagen, comunicaciones, modalidad, importe, pagado, fecha_pago
-           FROM socios_anteriores
-          WHERE temporada = ?
-          -- Por número de socio; los que Cluber dejó sin número, al final.
-          ORDER BY numero IS NULL, numero, id`
-      ).bind(TEMPORADA_ANTERIOR).all();
-      const { results: actuales } = await env.DB.prepare(
-        'SELECT id, nombre, dni FROM abonados WHERE temporada = ?'
-      ).bind(TEMPORADA).all();
-      const socios = (anteriores || []).map((s) => ({
-        ...s, renovado: renovacion(s, actuales || []),
-      }));
-      return json({ ok: true, temporada: TEMPORADA_ANTERIOR, socios }, 200, CAB_ADMIN);
-    }
-
-    if (url.pathname === '/admin/pagado' && request.method === 'POST') {
-      // Dos formas de estar autorizado: haber pasado por Access en el dominio
-      // privado, o traer la sesión firmada del panel antiguo.
-      if (!porAccess && !(await sesionValida(env, testigoDe(request)))) {
-        return json({ ok: false }, 401, CAB_ADMIN);
-      }
-      let body = {};
-      try { body = await request.json(); } catch { /* nada */ }
-      const id = parseInt(body.id, 10);
-      if (!Number.isInteger(id) || id < 1) return json({ ok: false }, 400, CAB_ADMIN);
-      // El pago es del abono, no de cada socio: se marca el grupo entero,
-      // titular y asociados, para que no queden estados incoherentes.
-      const { results } = await env.DB.prepare(
-        'SELECT COALESCE(titular_id, id) AS grupo FROM abonados WHERE id = ?'
-      ).bind(id).all();
-      const grupo = results[0] && results[0].grupo;
-      if (!grupo) return json({ ok: false }, 404, CAB_ADMIN);
-      await env.DB.prepare('UPDATE abonados SET pagado = ? WHERE id = ? OR titular_id = ?')
-        .bind(body.pagado ? 1 : 0, grupo, grupo).run();
-      return json({ ok: true, grupo }, 200, CAB_ADMIN);
-    }
-
-    // Exportación para el club: rellenar carnés, cuadrar transferencias.
-    if (url.pathname === '/export.csv' && request.method === 'GET') {
-      // El token se admite por cabecera (preferido: no queda en registros ni en
-      // el historial del navegador) y, por comodidad, también por parámetro.
-      const cabecera = (request.headers.get('Authorization') || '').replace(/^Bearer\s+/i, '');
-      const enviado = cabecera || url.searchParams.get('token') || '';
-
-      // Sin límite, el token se podría probar a fuerza bruta.
-      const ipHash = await hashIP(request, env);
-      if (await excedeLimite(env, ipHash, 'export', 10, 3600)) {
-        return new Response('Demasiados intentos. Prueba dentro de un rato.', { status: 429 });
-      }
-      const conClave = env.ADMIN_TOKEN && igualSeguro(enviado, env.ADMIN_TOKEN);
-      const conSesion = await sesionValida(env, enviado);
-      if (!porAccess && !conClave && !conSesion) {
-        await apuntarIntento(env, ipHash, 'export');
-        return new Response('No autorizado', { status: 401, headers: CAB_ADMIN });
-      }
-      await limpiarIntentos(env, ipHash, 'export');
-      const { results } = await env.DB.prepare(
-        'SELECT * FROM abonados ORDER BY id'
-      ).all();
-      const cols = ['id', 'titular_id', 'parentesco', 'creado', 'modalidad', 'pago',
-        'importe', 'pagado', 'nombre', 'dni', 'nacimiento', 'telefono', 'email',
-        'localidad', 'imagen', 'comunicaciones', 'tutor'];
-      // Entrecomillar protege el FORMATO (comas, saltos de línea), pero no
-      // impide que Excel o Google Sheets ejecuten como fórmula una celda que
-      // empiece por = + - @ (o tabulador/retorno). Como el nombre, la
-      // localidad o el parentesco los escribe quien rellena el alta, un
-      // apóstrofo delante fuerza a leerlos como texto (no se muestra en la
-      // hoja) y desactiva la inyección de fórmulas.
-      const escapar = (v) => {
-        let s = String(v == null ? '' : v);
-        if (/^[=+\-@\t\r]/.test(s)) s = "'" + s;
-        return `"${s.replace(/"/g, '""')}"`;
-      };
-      const csv = [cols.join(';')]
-        .concat((results || []).map((r) => cols.map((c) => escapar(r[c])).join(';')))
-        .join('\r\n');
-      return new Response('﻿' + csv, {
-        headers: {
-          'Content-Type': 'text/csv; charset=utf-8',
-          'Content-Disposition': 'attachment; filename="abonados-2026-2027.csv"',
-          ...CAB_ADMIN,
-        },
+      return new Response(null, {
+        status: 302,
+        headers: { Location: `https://${PRIVADO}/`, ...CAB_ADMIN },
       });
     }
 

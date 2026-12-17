@@ -11,8 +11,9 @@
 // Access firma un JWT con RS256 y lo entrega en una cookie (o en una cabecera
 // si la petición viene de una máquina). Para darlo por bueno hay que
 // comprobar cuatro cosas: que la firma es de nuestro equipo, que el testigo
-// es para ESTA aplicación, que no ha caducado, y —ya que lo tenemos— que el
-// correo sigue estando en la lista.
+// es para ESTA aplicación, que no ha caducado, y que el correo está en
+// nuestra propia lista (ACCESS_CORREOS). Esa lista es obligatoria: vacía, no
+// entra nadie.
 
 // Con guion BAJO: es como la escribe Cloudflare. Con guion medio no existe,
 // y buscarla así deja fuera a todo el mundo sin decir por qué.
@@ -122,10 +123,12 @@ export async function accesoValido(request, env) {
   if (!correo) return null;
 
   // Segunda lista, la nuestra. Si Access se configurase mal y dejase pasar a
-  // quien no debe, aquí se para.
+  // quien no debe, aquí se para. Sin lista no entra nadie: si el secreto
+  // falta o se queda vacío, tiene que notarse como «no se puede entrar» y no
+  // dejar esta cerradura abierta sin que nadie se entere.
   const permitidos = String(env.ACCESS_CORREOS || '')
     .split(',').map((s) => s.trim().toLowerCase()).filter(Boolean);
-  if (permitidos.length && !permitidos.includes(correo)) return null;
+  if (!permitidos.includes(correo)) return null;
 
   return correo;
 }

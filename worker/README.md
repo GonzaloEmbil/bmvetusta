@@ -7,20 +7,32 @@ activa, el proveedor de envío de correo.
 
 ## Qué hace
 
+En `altas.balonmanovetusta.com`, abierto a cualquiera:
+
 | Ruta | Método | Para qué |
 |---|---|---|
 | `/alta` | POST | Alta nueva. Devuelve `{ ok: true, numero, socios }` |
-| `/admin` | GET | **Panel de abonados**: listado, marcar pagos y descargar CSV |
-| `/admin/login` | POST | Comprueba la clave y devuelve una sesión firmada |
-| `/admin/datos` | GET | Listado en JSON. Requiere sesión |
-| `/admin/pagado` | POST | Marca un alta como pagada. Requiere sesión |
-| `/export.csv` | GET | CSV. Requiere clave o sesión |
 | `/` | GET | Comprobación de vida |
+
+En `admin.balonmanovetusta.com`, **sólo tras Cloudflare Access**:
+
+| Ruta | Método | Para qué |
+|---|---|---|
+| `/` | GET | **Panel de abonados**: listado, marcar pagos y descargas |
+| `/admin/datos` | GET | Listado en JSON |
+| `/admin/pagado` | POST | Marca un alta como pagada |
+| `/export.csv` | GET | CSV completo |
+
+Estas rutas no existen en `altas.`: allí devuelven 404, y `/admin`, la
+dirección del panel antiguo, redirige a la zona privada.
 
 ## El panel de abonados
 
-Está en **https://altas.balonmanovetusta.com/admin** y se entra con el
-`ADMIN_TOKEN`. En un teléfono la tabla se deshace en fichas, una por socio:
+Está en **https://admin.balonmanovetusta.com**, detrás de Cloudflare Access:
+se entra con el correo de cada persona autorizada, sin contraseña compartida.
+El Worker vuelve a comprobar el testigo de Access en cada petición y exige que
+el correo esté en `ACCESS_CORREOS`; si ese secreto falta o está vacío, no
+entra nadie. En un teléfono la tabla se deshace en fichas, una por socio:
 dieciséis columnas no caben por mucho que se encojan. La etiqueta de cada
 línea sale del `data-k` de la celda, así que la cabecera de la tabla y las
 fichas no pueden decir cosas distintas. Muestra el listado completo ordenado por número de abonado, un
@@ -46,11 +58,12 @@ reparten una sola cuota entre varias. **Por compra** es `Ingresos / Compras`, el
 importe medio de cada abono vendido. La distancia entre los dos mide cuánto
 están repartiendo los abonos compartidos.
 
-Si la clave se filtrase, se cambia en diez segundos y **todas las sesiones
-abiertas quedan invalidadas de inmediato**, porque la firma se deriva de ella:
+Para dar o quitar el acceso a alguien hay que tocar dos sitios: la política
+de la aplicación en Cloudflare Access y el secreto `ACCESS_CORREOS` (correos
+separados por comas):
 
 ```bash
-wrangler secret put ADMIN_TOKEN
+wrangler secret put ACCESS_CORREOS
 ```
 
 El **número de abonado/a** es el `id` autoincremental de la base de datos, así
@@ -95,7 +108,8 @@ wrangler d1 create bmvetusta-abonados
 wrangler d1 execute bmvetusta-abonados --remote --file=./schema.sql
 
 # 2. Secretos (no van en wrangler.toml, se guardan cifrados)
-wrangler secret put ADMIN_TOKEN      # contraseña larga, para /export.csv
+wrangler secret put ADMIN_TOKEN      # cadena larga al azar: sal de los límites por IP (no abre nada)
+wrangler secret put ACCESS_CORREOS   # correos que pueden entrar al panel, separados por comas
 wrangler secret put IBAN             # IBAN del club, para el correo de confirmación
 wrangler secret put RESEND_API_KEY   # opcional: sin él no se envían correos
 
@@ -129,12 +143,11 @@ Si preferís otro proveedor, la única función que hay que cambiar es
 
 ## Consultar las altas
 
-```bash
-# Todas, en CSV. Mejor por cabecera: así el token no queda en los registros
-# del servidor ni en el historial del navegador.
-curl -o abonados.csv -H "Authorization: Bearer EL_TOKEN" \
-  https://altas.balonmanovetusta.com/export.csv
+Todas, en CSV: con la sesión del panel abierta, se descargan desde el
+navegador en `https://admin.balonmanovetusta.com/export.csv`, o con los
+botones de descarga del propio panel. No hay token que lo abra desde fuera.
 
+```bash
 # Marcar una transferencia como recibida
 wrangler d1 execute bmvetusta-abonados --remote \
   --command "UPDATE abonados SET pagado = 1 WHERE id = 12"
@@ -161,13 +174,15 @@ wrangler d1 execute bmvetusta-abonados --remote \
   rellenado, el Worker responde 200 y descarta el envío sin guardar nada.
 - **CORS no autentica.** Cualquiera puede enviar la cabecera `Origin` que
   quiera desde fuera de un navegador, así que lo que de verdad contiene el
-  abuso es el **límite por IP**: 15 altas por hora, y 10 descargas fallidas
-  por hora. En las altas se cuentan también los aciertos, porque es un
-  endpoint de escritura abierto; el tope es holgado para que una cola de gente
-  apuntándose desde la wifi del pabellón no se bloquee. Se cuenta sobre un
-  **hash** de la IP, no sobre la IP, y las filas se borran a las 24 horas.
+  abuso es el **límite por IP**: 15 altas por hora. Se cuentan también los
+  aciertos, porque es un endpoint de escritura abierto; el tope es holgado
+  para que una cola de gente apuntándose desde la wifi del pabellón no se
+  bloquee. Se cuenta sobre un **hash** de la IP, no sobre la IP, y las filas
+  se borran a las 24 horas.
 
   Si alguna vez hay que desbloquear a alguien:
   `wrangler d1 execute bmvetusta-abonados --remote --command "DELETE FROM limites"`
-- **El token se compara en tiempo constante**, para que el tiempo de respuesta
-  no revele cuántos caracteres son correctos.
+- **No hay contraseña de administración.** El panel y los datos de socios
+  sólo responden en el dominio privado, tras Cloudflare Access; el Worker
+  comprueba de nuevo el testigo y la lista `ACCESS_CORREOS`, y sólo acepta
+  escrituras cuyo `Origin` sea el del panel.
