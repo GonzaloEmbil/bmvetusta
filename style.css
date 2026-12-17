@@ -194,6 +194,27 @@ body {
     }
 }
 
+/* Con TORNEO de vuelta en el menú hay dos tramos en los que «PATROCINIOS»
+   llegaba a tocar la cuña amarilla: justo por encima de 1200px (el menú
+   centrado, a tamaño completo) y justo por encima de 769px (el tramo más
+   estrecho de escritorio). En los dos se cierra un poco la separación. */
+@media (min-width: 1200px) and (max-width: 1299px) {
+    .nav {
+        gap: 28px;
+    }
+}
+
+@media (min-width: 769px) and (max-width: 809px) {
+    .nav {
+        gap: 8px;
+    }
+
+    .nav a,
+    .nav .nav-dropdown-toggle {
+        font-size: 11px;
+    }
+}
+
 /* Página activa (escritorio): el enlace en amarillo, sin subrayado. */
 @media (min-width: 769px) {
     .nav > a.nav-active,
