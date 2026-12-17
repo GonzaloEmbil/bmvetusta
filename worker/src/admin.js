@@ -22,6 +22,7 @@ import { PROSPECTOS_JS } from './prospectos-panel.js';
 import { RESULTADOS_JS } from './resultados-panel.js';
 import { GRAFICA_JS } from './grafica-panel.js';
 import { MVP_JS } from './mvp-panel.js';
+import { CARTEL_JS } from './cartel-panel.js';
 
 export const ADMIN_HTML = `<!DOCTYPE html>
 <html lang="es">
@@ -367,9 +368,23 @@ td.lugar-res{white-space:normal;font-size:.82rem;color:var(--t2);min-width:160px
 .mvp-nuevo[open]{padding:12px;border:1px solid var(--l);border-radius:10px}
 #mvp-lienzo{display:block;height:min(1000px,86vh);width:auto;max-width:100%;border-radius:8px;box-shadow:0 14px 36px rgba(0,0,0,.5);background:#111;cursor:grab;touch-action:pan-y}
 #mvp-lienzo.arrastrando{cursor:grabbing}
+/* Cartel del partido: los datos a la izquierda y la animación a la derecha. */
+.ct-campos{margin-top:0}
+.ct-campos select{padding:8px 10px;border:1.5px solid var(--l2);border-radius:9px;font:inherit;background:#fff}
+.ct-campos input,.ct-campos select{width:100%;min-width:0}
+.ct-bloque{display:grid;gap:8px}
+.ct-par{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:8px}
+/* Mientras se genera el vídeo no se tocan los datos: cambiarían a mitad. */
+.ct-ocupado .mvp-controles,.ct-ocupado .segmento{pointer-events:none;opacity:.55}
+.ct-campos .segmento{display:flex}
+.ct-campos .segmento button{flex:1 1 0}
+#ct-lienzo{display:block;height:min(900px,76vh);width:auto;max-width:100%;border-radius:8px;box-shadow:0 14px 36px rgba(0,0,0,.5);background:#02071e}
+.ct-barra{display:flex;align-items:center;gap:12px;margin-top:12px}
+.ct-barra button{min-width:112px}
+.ct-barra input{flex:1;min-width:0;accent-color:var(--t)}
 @media (max-width:900px){
   .mvp-grid{grid-template-columns:1fr}
-  #mvp-lienzo{height:auto;width:100%}
+  #mvp-lienzo,#ct-lienzo{height:auto;width:100%}
 }
 @media (max-width:768px){
   .grafica-cabecera h3{flex-basis:100%}
@@ -503,6 +518,7 @@ dialog#descarga::backdrop{background:rgba(20,22,26,.45)}
       </button>
       <div class="subs">
         <button class="sub" id="tab-resultados" data-vista="resultados" aria-controls="vista-resultados">Semana</button>
+        <button class="sub" id="tab-cartel" data-vista="cartel" aria-controls="vista-cartel">Partido</button>
         <button class="sub" id="tab-mvp" data-vista="mvp" aria-controls="vista-mvp">MVP</button>
       </div>
       </div>
@@ -674,6 +690,69 @@ dialog#descarga::backdrop{background:rgba(20,22,26,.45)}
         <div class="grafica-escenario"><canvas id="graf-lienzo" width="1080" height="1350"></canvas></div>
         <p class="nota" id="graf-nota"></p>
       </section>
+    </div>
+  </section>
+
+  <!-- Carteles animados del partido del senior: la previa y el resultado. -->
+  <section id="vista-cartel" aria-label="Cartel del partido" hidden>
+    <div class="grafica-cabecera mvp-cabecera">
+      <div class="segmento" role="group" aria-label="Pieza">
+        <button data-ct-tipo="previa" class="on">Previa</button><button data-ct-tipo="resultado">Resultado</button>
+      </div>
+      <div class="segmento" role="group" aria-label="Color de acento">
+        <button data-ct-acento="amarillo" class="on">Amarillo</button><button data-ct-acento="aqua">Aqua</button><button data-ct-acento="blanco">Blanco</button>
+      </div>
+      <span class="sp"></span>
+      <button id="ct-imagen">Descargar JPG</button>
+      <button class="pri" id="ct-video">Descargar vídeo</button>
+    </div>
+    <div class="mvp-grid">
+      <div class="mvp-controles">
+        <h3>Partido</h3>
+        <div class="mvp-campos ct-campos">
+          <div class="segmento" role="group" aria-label="Campo">
+            <button data-ct-campo="casa">En casa</button><button data-ct-campo="fuera">Fuera</button>
+          </div>
+          <label>Rival <select id="ct-rival"></select></label>
+          <div id="ct-otro" hidden>
+            <label class="boton-archivo">Elegir su escudo<input type="file" id="ct-escudo" accept="image/png,image/webp,image/svg+xml,image/jpeg"></label>
+          </div>
+          <div class="ct-bloque" data-ct-solo="previa">
+            <label>Jornada <input id="ct-previa-jornada" inputmode="numeric" maxlength="2" autocomplete="off"></label>
+            <label>Pabellón <input id="ct-previa-pabellon" autocomplete="off"></label>
+            <div class="ct-par">
+              <label>Fecha <input id="ct-previa-fecha" placeholder="19/12" maxlength="5" autocomplete="off"></label>
+              <label>Hora <input id="ct-previa-hora" placeholder="20:00" maxlength="5" autocomplete="off"></label>
+            </div>
+            <label id="ct-rotulo-caja">Ciudad en el mapa <input id="ct-previa-rotulo" autocomplete="off"></label>
+            <label>Línea de cierre (opcional) <input id="ct-previa-cierre" autocomplete="off"></label>
+          </div>
+          <div class="ct-bloque" data-ct-solo="resultado" hidden>
+            <label>Jornada <input id="ct-resultado-jornada" inputmode="numeric" maxlength="2" autocomplete="off"></label>
+            <div class="ct-par">
+              <label>Goles del Vetusta <input id="ct-resultado-gv" inputmode="numeric" maxlength="2" autocomplete="off"></label>
+              <label>Goles del rival <input id="ct-resultado-gr" inputmode="numeric" maxlength="2" autocomplete="off"></label>
+            </div>
+            <label>Nombre del rival <input id="ct-resultado-corto" autocomplete="off"></label>
+            <label>Pie (pabellón y fecha) <input id="ct-resultado-pie" autocomplete="off"></label>
+          </div>
+          <button id="ct-rellenar">Rellenar con los datos de la federación</button>
+        </div>
+        <details class="mvp-nuevo">
+          <summary>Tipografía</summary>
+          <p class="nota" id="ct-fuente-estado"></p>
+          <p class="nota">PP Neue Montreal es de pago y no está en la web. Si la cargas aquí (los archivos Book, Medium y Bold) se guarda sólo en este navegador.</p>
+          <label class="boton-archivo">Cargar la tipografía<input type="file" id="ct-fuente" accept=".otf,.ttf,.woff,.woff2" multiple></label>
+        </details>
+      </div>
+      <div>
+        <div class="grafica-escenario"><canvas id="ct-lienzo" width="1080" height="1350"></canvas></div>
+        <div class="ct-barra">
+          <button id="ct-play">Pausa</button>
+          <input type="range" id="ct-tiempo" min="0" max="6" step="0.01" value="0" aria-label="Momento de la animación">
+        </div>
+        <p class="nota" id="ct-nota"></p>
+      </div>
     </div>
   </section>
 
@@ -1064,6 +1143,7 @@ dialog#descarga::backdrop{background:rgba(20,22,26,.45)}
     patro2526: { tab: 'tab-patro2526', titulo: 'Patrocinadores 2025/2026', hash: '#patrocinadores-2025-26' },
     posibles:  { tab: 'tab-posibles',  titulo: 'Candidatos',  hash: '#patrocinadores-candidatos' },
     resultados: { tab: 'tab-resultados', titulo: 'Resultados', hash: '#resultados' },
+    cartel: { tab: 'tab-cartel', titulo: 'Cartel del partido', hash: '#partido' },
     mvp: { tab: 'tab-mvp', titulo: 'MVP del partido', hash: '#mvp' }
   };
 
@@ -1083,6 +1163,7 @@ dialog#descarga::backdrop{background:rgba(20,22,26,.45)}
     // Los resultados se piden a la federación al abrir la sección, no al
     // entrar en el panel: son nueve consultas que casi nunca hacen falta.
     if (vista === 'resultados' && !resultadosCargados) cargarResultados();
+    if (vista === 'cartel') ctCargar();
     if (vista === 'mvp') mvpCargar();
     encajarTabla();
   }
@@ -1352,6 +1433,7 @@ ${PROSPECTOS_JS}
 ${RESULTADOS_JS}
 ${GRAFICA_JS}
 ${MVP_JS}
+${CARTEL_JS}
   if (!POR_ACCESS) {
     document.getElementById('sec-campanas').hidden = true;
     document.getElementById('tab-posibles').hidden = true;
@@ -1364,6 +1446,7 @@ ${MVP_JS}
   else if (location.hash === '#patrocinadores-2025-26') mostrar('patro2526');
   else if (POR_ACCESS && (location.hash === '#patrocinadores-candidatos' || location.hash === '#patrocinadores-posibles')) mostrar('posibles');
   else if (POR_ACCESS && location.hash === '#resultados') mostrar('resultados');
+  else if (POR_ACCESS && location.hash === '#partido') mostrar('cartel');
   else if (POR_ACCESS && location.hash === '#mvp') mostrar('mvp');
 
   if (POR_ACCESS && CORREO) {

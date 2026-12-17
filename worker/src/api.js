@@ -33,6 +33,7 @@
  */
 
 import * as liga from './liga.js';
+import { MAPAS } from './cartel-mapas.js';
 import { isquad, semanaDelClub, lunesActual, lunesAnterior, escudo } from './resultados.js';
 
 const FRESCURA = 15 * 60 * 1000;
@@ -310,11 +311,17 @@ export async function rutasApi(request, env, ctx, url) {
 
 /**
  * Datos del senior para las piezas de redes del área privada (MVP, partido y
- * resultado): los últimos resultados, el próximo partido y la clasificación
- * de la liga, de la misma fila que sirve la web. Sólo tras Access.
+ * resultado): los últimos resultados, el próximo partido, el calendario y la
+ * clasificación de la liga, de la misma fila que sirve la web. Y los mapas de
+ * los carteles del partido, que pesan y sólo hacen falta en esa sección.
+ * Sólo tras Access.
  */
 export async function rutasSenior(request, env, ctx, url) {
-  if (url.pathname !== '/admin/senior' || request.method !== 'GET') return null;
+  if (request.method !== 'GET') return null;
+  if (url.pathname === '/admin/cartel/mapas.json') {
+    return json(MAPAS, 200, { 'Cache-Control': 'private, max-age=86400' });
+  }
+  if (url.pathname !== '/admin/senior') return null;
   const fila = await filaLiga(env, ctx, liga.TEMPORADA_ACTUAL);
   const privada = { 'Cache-Control': 'private, no-store' };
   if (!fila || !fila.salida) return json({ ok: false, error: 'sin datos' }, 503, privada);
@@ -323,6 +330,7 @@ export async function rutasSenior(request, env, ctx, url) {
     actualizado: fila.actualizado,
     resultados: fila.salida.resultados ?? [],
     proximo: fila.salida['proximo-partido'] ?? null,
+    calendario: fila.salida.calendario ?? [],
     clasificacion: fila.salida.clasificacion ?? null,
   }, 200, privada);
 }
