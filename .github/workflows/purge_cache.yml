@@ -5,13 +5,37 @@ on:
     branches:
       - main  # Asegúrate de que tu rama se llame 'main'. Si es 'master', cámbialo aquí.
 
-# El trabajo no toca el repositorio: sin permisos sobre él.
-permissions: {}
+# El trabajo no toca el repositorio: sólo lee el estado del despliegue.
+permissions:
+  deployments: read
 
 jobs:
   purge:
     runs-on: ubuntu-latest
     steps:
+      # GitHub Pages tarda unos 40 s en publicar lo que se acaba de subir. Si
+      # la caché se vacía antes, lo primero que se pida en ese rato vuelve a
+      # guardarse en su versión ANTIGUA y la purga no sirve de nada. Por eso
+      # se espera a que el despliegue de este commit termine.
+      - name: Wait for GitHub Pages
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          for intento in $(seq 1 60); do
+            id=$(gh api "repos/${GITHUB_REPOSITORY}/deployments?sha=${GITHUB_SHA}&environment=github-pages" --jq '.[0].id // empty' || true)
+            estado=""
+            if [ -n "$id" ]; then
+              estado=$(gh api "repos/${GITHUB_REPOSITORY}/deployments/${id}/statuses" --jq '.[0].state // empty' || true)
+            fi
+            echo "intento ${intento}: despliegue ${id:-sin crear} → ${estado:-sin estado}"
+            case "$estado" in
+              success) sleep 5; exit 0 ;;
+              failure|error) echo "::warning::El despliegue de Pages ha fallado; se purga igualmente."; exit 0 ;;
+            esac
+            sleep 5
+          done
+          echo "::warning::GitHub Pages no ha terminado en 5 minutos; se purga igualmente."
+
       # Llamada directa a la API de Cloudflare, sin acciones de terceros: así
       # el token no pasa por código ajeno que pueda cambiar sin avisar.
       - name: Purge cache
