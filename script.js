@@ -1,3 +1,14 @@
+// Vídeo de la campaña (portada y ABÓNATE): el iframe de YouTube está oculto
+// sobre su miniatura y se muestra cuando termina de cargar. El aviso se
+// recoge aquí, en captura (el evento load no burbujea), y no con un onload en
+// el HTML: la política de seguridad del sitio (CSP) no admite manejadores en
+// línea. Se registra ya, sin esperar al DOM, para no perderlo.
+document.addEventListener('load', function (e) {
+    var f = e.target;
+    if (!f || f.tagName !== 'IFRAME' || !f.closest || !f.closest('.home-video, .abono-video')) return;
+    setTimeout(function () { f.classList.add('cargado'); }, 300);
+}, true);
+
 // Al recargar una página se vuelve arriba del todo, no a donde se estaba.
 // Sólo en la recarga: con atrás/adelante el navegador sigue devolviendo a la
 // posición de antes (útil al volver de una noticia a la lista). El modo
@@ -629,8 +640,21 @@ document.addEventListener('DOMContentLoaded', function() {
         if (!u) return porDefecto ? '<img src="' + porDefecto + '"' + atr : '';
         var local = escudoLocal(u, 'jpg');
         if (!local) return '<img src="' + escapar(u) + '"' + atr;
-        return '<img src="' + local + '" data-orig="' + escapar(u) + '" onerror="this.onerror=null;this.src=this.getAttribute(\'data-orig\')"' + atr;
+        return '<img src="' + local + '" data-orig="' + escapar(u) + '"' + atr;
     }
+    // Si falta la copia local del escudo, se pide el original a la federación
+    // (una sola vez: el atributo se retira antes de cambiar la imagen). Va con
+    // un único oyente en captura —los errores de carga no burbujean— y no con
+    // un onerror en cada <img>: la política de seguridad del sitio (CSP) no
+    // admite manejadores en línea.
+    document.addEventListener('error', function(e) {
+        var img = e.target;
+        if (!img || img.tagName !== 'IMG') return;
+        var orig = img.getAttribute('data-orig');
+        if (!orig) return;
+        img.removeAttribute('data-orig');
+        img.src = orig;
+    }, true);
 
     function conRespaldo(api, estatico) {
         var control = typeof AbortController !== 'undefined' ? new AbortController() : null;
@@ -1925,10 +1949,38 @@ document.addEventListener('DOMContentLoaded', function() {
         }
     }
 
+    // Tag mini-carousels: crossfade through each tag's latest news. No
+    // arrows and no dots by design — autoplay only. They have no timer of
+    // their own: they advance on the 'newsCarouselChange' event the main
+    // carousel fires, so all four stay in lockstep (and inherit its
+    // pause-on-hover for free).
+    (function() {
+        var boxes = document.querySelectorAll('.tag-carousel');
+        if (!boxes.length) return;
+
+        var rotators = [];
+        boxes.forEach(function(box) {
+            var cards = box.querySelectorAll('.tag-card');
+            if (cards.length < 2) return;
+            var i = 0;
+            rotators.push(function() {
+                i = (i + 1) % cards.length;
+                cards.forEach(function(c, idx) {
+                    c.classList.toggle('active', idx === i);
+                });
+            });
+        });
+        if (!rotators.length) return;
+
+        document.addEventListener('newsCarouselChange', function() {
+            rotators.forEach(function(step) { step(); });
+        });
+    })();
+
     // Vídeo de la campaña: el iframe aparece sobre su miniatura cuando
-    // YouTube termina de cargar (onload en el HTML). Si el aviso no llega
-    // (bloqueadores, redes lentas), se muestra igualmente a los 8 s para que
-    // nunca quede una miniatura que no responde.
+    // YouTube termina de cargar (lo recoge el oyente del principio de este
+    // archivo). Si el aviso no llega (bloqueadores, redes lentas), se muestra
+    // igualmente a los 8 s para que nunca quede una miniatura que no responde.
     setTimeout(function () {
         document.querySelectorAll('.home-video iframe, .abono-video iframe').forEach(function (f) {
             f.classList.add('cargado');

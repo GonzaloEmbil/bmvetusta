@@ -14,7 +14,7 @@
     <link rel="icon" type="image/png" sizes="192x192" href="src/assets/favicon.png">
     <link rel="icon" type="image/png" sizes="128x128" href="src/assets/favicon-128.png">
     <link rel="apple-touch-icon" href="src/assets/apple-touch-icon.png">
-    <link rel="stylesheet" href="style.css?v=campana-100">
+    <link rel="stylesheet" href="style.css?v=campana-101">
     <link rel="preload" href="src/assets/fonts/bebas-neue.woff2" as="font" type="font/woff2" crossorigin>
 </head>
 <body>
@@ -1329,7 +1329,7 @@
                  columna derecha, sobre las tres cajas de noticias. -->
             <div class="home-tournament-stack home-poster-row">
                 <div class="home-video">
-                    <iframe src="https://www.youtube-nocookie.com/embed/cFKJLLbQ0Co" title="Campaña de abonados 2026/2027 del Balonmano Vetusta" loading="lazy" onload="var f=this;setTimeout(function(){f.classList.add('cargado')},300)" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share" referrerpolicy="strict-origin-when-cross-origin" allowfullscreen></iframe>
+                    <iframe src="https://www.youtube-nocookie.com/embed/cFKJLLbQ0Co" title="Campaña de abonados 2026/2027 del Balonmano Vetusta" loading="lazy" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share" referrerpolicy="strict-origin-when-cross-origin" allowfullscreen></iframe>
                 </div>
             </div><!-- /home-tournament-stack -->
             </div><!-- /fold-row -->
@@ -1959,36 +1959,6 @@
         </div>
     </footer>
 
-    <script data-cfasync="false" src="script.js?v=campana-100"></script>
-
-    <script>
-    // Tag mini-carousels: crossfade through each tag's latest news. No
-    // arrows and no dots by design — autoplay only. They have no timer of
-    // their own: they advance on the 'newsCarouselChange' event the main
-    // carousel fires, so all four stay in lockstep (and inherit its
-    // pause-on-hover for free).
-    (function() {
-        var boxes = document.querySelectorAll('.tag-carousel');
-        if (!boxes.length) return;
-
-        var rotators = [];
-        boxes.forEach(function(box) {
-            var cards = box.querySelectorAll('.tag-card');
-            if (cards.length < 2) return;
-            var i = 0;
-            rotators.push(function() {
-                i = (i + 1) % cards.length;
-                cards.forEach(function(c, idx) {
-                    c.classList.toggle('active', idx === i);
-                });
-            });
-        });
-        if (!rotators.length) return;
-
-        document.addEventListener('newsCarouselChange', function() {
-            rotators.forEach(function(step) { step(); });
-        });
-    })();
-    </script>
+    <script data-cfasync="false" src="script.js?v=campana-101"></script>
 </body>
 </html>
