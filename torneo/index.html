@@ -9,7 +9,7 @@
     <link rel="icon" type="image/png" sizes="128x128" href="../src/assets/favicon-128.png">
     <link rel="apple-touch-icon" href="../src/assets/apple-touch-icon.png">
     <link rel="stylesheet" href="../style.css?v=campana-103">
-    <link rel="stylesheet" href="torneo.css?v=15">
+    <link rel="stylesheet" href="torneo.css?v=16">
     <!-- Open Graph -->
     <meta property="og:type" content="website">
     <meta property="og:title" content="IV Torneo Nacional Balonmano Vetusta · 25, 26 y 27 de junio de 2027">
@@ -83,14 +83,6 @@
                     <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 7V3"/><path d="M16 7V3"/><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 11h18"/></svg>
                     Ver edición de 2026
                 </a>
-                <!-- Vídeo de presentación (sin sonido). En escritorio ocupa el panel
-                     azul de la derecha; en móvil va centrado encima de la foto.
-                     video.js lo pone en marcha al entrar en pantalla. -->
-                <div class="t27-portada-video">
-                    <video class="t27-video" id="torneo-video" controls muted loop playsinline preload="none" width="720" height="1280" poster="../src/assets/torneo2027/promo-poster.jpg" aria-label="Vídeo de presentación del IV Torneo Nacional Balonmano Vetusta: 25, 26 y 27 de junio de 2027 en Oviedo, categorías cadete e infantil">
-                        <source src="../src/assets/torneo2027/promo.mp4" type="video/mp4">
-                    </video>
-                </div>
                 <div class="t27-portada-foto">
                     <picture>
                         <source srcset="../src/assets/torneo2027/portada.webp" type="image/webp">
@@ -124,6 +116,17 @@
                     </div>
                 </div>
             </section>
+
+            <!-- Vídeo de presentación (sin sonido). Va fuera de la portada para
+                 que en móvil quede debajo de ella y encima del resto de
+                 secciones. En escritorio se superpone en el panel azul de la
+                 derecha de la portada. video.js lo pone en marcha al entrar en
+                 pantalla. -->
+            <div class="t27-portada-video">
+                <video class="t27-video" id="torneo-video" controls muted loop playsinline preload="none" width="720" height="1280" poster="../src/assets/torneo2027/promo-poster.jpg" aria-label="Vídeo de presentación del IV Torneo Nacional Balonmano Vetusta: 25, 26 y 27 de junio de 2027 en Oviedo, categorías cadete e infantil">
+                    <source src="../src/assets/torneo2027/promo.mp4" type="video/mp4">
+                </video>
+            </div>
 
             <!-- Cuarta edición -->
             <section class="t27-seccion" id="edicion">

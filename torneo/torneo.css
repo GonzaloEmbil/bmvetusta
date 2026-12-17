@@ -12,6 +12,8 @@
     --texto: #e6e6e6;
     --texto2: #a7a7a7;
     --texto3: #6f6f6f;
+    /* Contexto de posición del vídeo de la portada en escritorio. */
+    position: relative;
     width: 100%;
     color: var(--texto);
     font-family: 'Inter', Arial, sans-serif;
@@ -107,19 +109,21 @@
 
 /* Escritorio: la foto ocupa el lado izquierdo y el vídeo va en el panel azul
    de la derecha, sin tapar a los jugadores ni al texto y los botones.
-   --panel es el ancho del vídeo y --margen su distancia al borde (alineada con
-   el contenido de 1200px). La foto y el texto se detienen a la izquierda del
-   panel, con lo que no hay solapes a ningún ancho. */
+   --tv-ancho es el ancho del vídeo y --tv-margen su distancia al borde
+   (alineada con el contenido de 1200px). La foto y el texto se detienen a la
+   izquierda del panel, con lo que no hay solapes a ningún ancho. Las
+   variables van en .t27 porque el vídeo es hermano de la portada, no hijo
+   (en móvil va debajo de ella). */
 @media (min-width: 769px) {
-    .t27-portada {
+    .t27 {
         /* El ancho del panel se deriva de la altura disponible, para que la
            caja del vídeo sea siempre 9:16 y no se recorte nada. */
-        --panel: clamp(190px, calc((min(78vh, 760px) - 124px) * 9 / 16), 320px);
-        --margen: max(20px, calc((100% - 1200px) / 2 + 20px));
+        --tv-ancho: clamp(190px, calc((min(78vh, 760px) - 124px) * 9 / 16), 320px);
+        --tv-margen: max(20px, calc((100% - 1200px) / 2 + 20px));
     }
 
     .t27-portada-foto {
-        right: calc(var(--margen) + var(--panel) + 44px);
+        right: calc(var(--tv-margen) + var(--tv-ancho) + 44px);
     }
 
     /* El degradado oscurece la izquierda (para el texto), deja ver a los
@@ -132,16 +136,19 @@
     }
 
     .t27-portada-cuerpo {
-        padding-right: calc(var(--panel) + 72px);
+        padding-right: calc(var(--tv-ancho) + 72px);
     }
 
+    /* Se posiciona respecto a .t27, cuyo primer hijo es la portada: top 90px
+       es lo mismo que 90px desde arriba de la portada, y la altura repite la
+       caja de antes (la portada mide min(78vh, 760px); 90 + 34 de reserva). */
     .t27-portada-video {
         position: absolute;
         z-index: 2;
         top: 90px;
-        bottom: 34px;
-        right: var(--margen);
-        width: var(--panel);
+        height: calc(min(78vh, 760px) - 124px);
+        right: var(--tv-margen);
+        width: var(--tv-ancho);
         display: flex;
         align-items: center;
         justify-content: flex-end;
@@ -155,12 +162,12 @@
     }
 }
 
-/* Móvil: el vídeo, centrado, encima de la foto; el margen superior deja hueco
-   al botón «Ver edición de 2026», que queda en su esquina. */
+/* Móvil: el vídeo, centrado, en su propia banda debajo de la portada y
+   encima del resto de secciones. */
 @media (max-width: 768px) {
     .t27-portada-video {
         width: min(60vw, 230px);
-        margin: 62px auto 18px;
+        margin: 36px auto 28px;
     }
 }
 
