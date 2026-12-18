@@ -20,6 +20,7 @@ const ESCUDO = 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAGAAAABgCAYAAADimH
 import { DESCARGAS_JS } from './descargas.js';
 import { CAMPANAS_JS } from './campanas-panel.js';
 import { PROSPECTOS_JS } from './prospectos-panel.js';
+import { CLUBES_JS } from './clubes-panel.js';
 import { RESULTADOS_JS } from './resultados-panel.js';
 import { GRAFICA_JS } from './grafica-panel.js';
 import { MVP_JS } from './mvp-panel.js';
@@ -318,6 +319,35 @@ dialog#posible::backdrop{background:rgba(20,22,26,.45)}
 .rejilla input[type=date]{width:100%;padding:9px 12px;border:1.5px solid var(--l2);border-radius:9px;font:inherit;background:var(--bg)}
 #posible .rejilla textarea{min-height:90px}
 #posible .acciones{justify-content:flex-end;align-items:center}
+/* Clubes para el Torneo */
+.fila-club{cursor:pointer}
+.fila-club:hover td{background:var(--bg2)}
+#vista-clubes td{vertical-align:top;white-space:normal}
+#vista-clubes .lineas a{overflow-wrap:anywhere}
+@media (min-width:769px){
+  #vista-clubes td.zona{min-width:130px;max-width:190px}
+  #vista-clubes td.contacto{min-width:220px}
+  #vista-clubes td.equipos{white-space:nowrap}
+}
+.filtros select{padding:9px 10px;border:1.5px solid var(--l2);border-radius:9px;font:inherit;background:var(--bg)}
+@media (max-width:768px){ .filtros select{flex:1 1 140px;min-width:0} }
+.estado-club{display:inline-block;padding:3px 9px;border-radius:99px;font-size:.78rem;font-weight:800;white-space:nowrap;background:#eceef2;color:var(--t2)}
+.estado-club.e-contactado{background:#e6effc;color:#1d4f91}
+.estado-club.e-interesado{background:#fff4d6;color:#7a5600}
+.estado-club.e-inscrito{background:#dff3e4;color:#1e6b34}
+.estado-club.e-descartado{background:#f3e3e3;color:#8a2b2b}
+.aviso-clubes{margin:10px 0 0;font-size:.82rem;color:var(--t3)}
+dialog#club-dlg{border:0;border-radius:16px;padding:0;width:min(94vw,760px);max-height:92vh;color:var(--t);box-shadow:0 24px 64px rgba(0,0,0,.28)}
+dialog#club-dlg::backdrop{background:rgba(20,22,26,.45)}
+#club-dlg .caja{padding:24px}
+#club-dlg h2{margin:0 0 14px;font-size:1.15rem}
+#club-datos{display:grid;grid-template-columns:max-content minmax(0,1fr);gap:6px 16px;margin:0 0 18px;font-size:.9rem}
+#club-datos dt{font-weight:800;color:var(--t3)}
+#club-datos dd{margin:0;overflow-wrap:anywhere}
+#club-datos ul{margin:0;padding-left:18px}
+#club-dlg .rejilla textarea{min-height:90px}
+#club-dlg .acciones{justify-content:flex-end;align-items:center}
+@media (max-width:560px){ #club-datos{grid-template-columns:minmax(0,1fr)} #club-datos dd{margin-bottom:6px} }
 #posible .acciones .izq{margin-right:auto}
 @media (max-width:640px){ .rejilla{grid-template-columns:minmax(0,1fr)} }
 /* Resultados */
@@ -497,6 +527,15 @@ dialog#descarga::backdrop{background:rgba(20,22,26,.45)}
       </div>
       </div>
       <!-- Sólo tras Access, como Campañas. -->
+      <div class="grupo">
+      <button class="seccion" data-ir="clubes">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 3a14 14 0 0 1 0 18M12 3a14 14 0 0 0 0 18M3 12h18"/></svg>
+        Torneo
+      </button>
+      <div class="subs">
+        <button class="sub" id="tab-clubes" data-vista="clubes" aria-controls="vista-clubes">Clubes</button>
+      </div>
+      </div>
       <div class="grupo" id="sec-resultados">
       <button class="seccion" data-ir="resultados">
         <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 21h8M12 17v4M7 4h10v5a5 5 0 0 1-10 0V4z"/><path d="M17 5h3v2a3 3 0 0 1-3 3M7 5H4v2a3 3 0 0 0 3 3"/></svg>
@@ -637,6 +676,41 @@ dialog#descarga::backdrop{background:rgba(20,22,26,.45)}
       <tbody id="cuerpo-posibles"></tbody>
     </table></div>
     <p class="msg" id="posibles-msg"></p>
+  </section>
+
+  <!-- Clubes a los que invitar al Torneo. Sólo tras Access: muchos correos y
+       teléfonos son de personas y no están en el repositorio. -->
+  <section id="vista-clubes" aria-label="Clubes para el Torneo" hidden>
+    <div class="resumen">
+      <div class="fila-mods">
+        <div class="filtros">
+          <input type="search" id="buscar-clubes" placeholder="Buscar club, provincia, equipo, correo…">
+          <select id="clubes-fed" aria-label="Federación"><option value="">Todas las federaciones</option></select>
+          <select id="clubes-estado" aria-label="Estado">
+            <option value="todos">Todos los estados</option>
+            <option value="">Sin contactar</option>
+            <option value="contactado">Contactado</option>
+            <option value="interesado">Interesado</option>
+            <option value="inscrito">Inscrito</option>
+            <option value="descartado">Descartado</option>
+          </select>
+          <select id="clubes-correo" aria-label="Correo">
+            <option value="todos">Con y sin correo</option>
+            <option value="si">Con correo</option>
+            <option value="no">Sin correo</option>
+          </select>
+        </div>
+      </div>
+      <div class="barra-posibles">
+        <span class="nota" id="clubes-cuenta"></span>
+      </div>
+    </div>
+    <div class="tabla-wrap"><table>
+      <thead><tr><th>Club</th><th>Federación</th><th>Contacto</th><th>Equipos</th><th>Estado</th></tr></thead>
+      <tbody id="cuerpo-clubes"></tbody>
+    </table></div>
+    <p class="aviso-clubes">Escribe a cada club por separado, desde el correo del club. Muchos correos y teléfonos son de personas: no los uses para envíos masivos ni en Campañas.</p>
+    <p class="msg" id="clubes-msg"></p>
   </section>
 
   <!-- Partidos de todos los equipos del club en una semana. Sólo tras Access. -->
@@ -923,6 +997,31 @@ dialog#descarga::backdrop{background:rgba(20,22,26,.45)}
   </div>
 </dialog>
 
+<dialog id="club-dlg" aria-labelledby="club-titulo">
+  <div class="caja">
+    <h2 id="club-titulo">Club</h2>
+    <dl id="club-datos"></dl>
+    <div class="rejilla">
+      <label class="campo"><span>Estado</span>
+        <select id="club-estado">
+          <option value="">Sin contactar</option>
+          <option value="contactado">Contactado</option>
+          <option value="interesado">Interesado</option>
+          <option value="inscrito">Inscrito</option>
+          <option value="descartado">Descartado</option>
+        </select>
+      </label>
+      <label class="campo ancho"><span>Notas</span><textarea id="club-notas" maxlength="4000"></textarea></label>
+    </div>
+    <p class="nota" id="club-quien"></p>
+    <p class="msg" id="club-msg"></p>
+    <div class="acciones">
+      <button id="club-cancelar">Cancelar</button>
+      <button class="pri" id="club-guardar">Guardar</button>
+    </div>
+  </div>
+</dialog>
+
 <script>
 (function(){
   'use strict';
@@ -965,7 +1064,7 @@ dialog#descarga::backdrop{background:rgba(20,22,26,.45)}
       return true;
     }).catch(function(){ m.className='msg bad'; m.textContent='No se han podido cargar los datos.'; return false; });
     return Promise.all([actual, cargarAnteriores(), cargarPatrocinadores(),
-      cargarCampanas(), cargarProspectos(),
+      cargarCampanas(), cargarProspectos(), cargarClubes(),
       resultadosCargados && !document.getElementById('vista-resultados').hidden ? cargarResultados() : true])
       .then(function(r){ return r.every(Boolean); });
   }
@@ -1079,6 +1178,7 @@ dialog#descarga::backdrop{background:rgba(20,22,26,.45)}
     patro2627: { tab: 'tab-patro2627', titulo: 'Patrocinadores 2026/2027', hash: '#patrocinadores-2026-27' },
     patro2526: { tab: 'tab-patro2526', titulo: 'Patrocinadores 2025/2026', hash: '#patrocinadores-2025-26' },
     posibles:  { tab: 'tab-posibles',  titulo: 'Candidatos',  hash: '#patrocinadores-candidatos' },
+    clubes:    { tab: 'tab-clubes',    titulo: 'Clubes para el Torneo', hash: '#torneo-clubes' },
     resultados: { tab: 'tab-resultados', titulo: 'Partidos semanales', hash: '#resultados' },
     cartel: { tab: 'tab-cartel', titulo: 'Cartel del partido', hash: '#partido' },
     mvp: { tab: 'tab-mvp', titulo: 'MVP del partido', hash: '#mvp' }
@@ -1365,6 +1465,7 @@ dialog#descarga::backdrop{background:rgba(20,22,26,.45)}
 ${DESCARGAS_JS}
 ${CAMPANAS_JS}
 ${PROSPECTOS_JS}
+${CLUBES_JS}
 ${RESULTADOS_JS}
 ${GRAFICA_JS}
 ${MVP_JS}
@@ -1375,6 +1476,7 @@ ${CARTEL_JS}
   else if (location.hash === '#patrocinadores-2026-27') mostrar('patro2627');
   else if (location.hash === '#patrocinadores-2025-26') mostrar('patro2526');
   else if (location.hash === '#patrocinadores-candidatos' || location.hash === '#patrocinadores-posibles') mostrar('posibles');
+  else if (location.hash === '#torneo-clubes') mostrar('clubes');
   else if (location.hash === '#resultados') mostrar('resultados');
   else if (location.hash === '#partido') mostrar('cartel');
   else if (location.hash === '#mvp') mostrar('mvp');

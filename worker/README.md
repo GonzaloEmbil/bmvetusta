@@ -166,6 +166,31 @@ no se guarda en la base de datos.
 - Lleva el mismo campo trampa `web` que el alta y sólo acepta los orígenes de
   `ORIGENES`.
 
+### Clubes a los que invitar
+
+El panel tiene la pestaña **Torneo › Clubes** (`src/clubes.js` y
+`src/clubes-panel.js`), con los clubes a los que invitar: su federación, su
+provincia, su contacto, sus equipos y en qué punto está cada invitación.
+Desde el panel sólo se cambian el **estado** (sin contactar, contactado,
+interesado, inscrito, descartado) y las **notas**.
+
+Los datos viven sólo en D1 (tabla `clubes_torneo`), **nunca en el
+repositorio**: muchos correos y teléfonos son de personas. Se cargan desde el
+CSV que se prepara fuera del repositorio:
+
+```bash
+python3 -I worker/scripts/importar-clubes.py "Claude outputs/equipos-2026-27-por-club.csv" /tmp/clubes.sql
+npx wrangler d1 execute bmvetusta-abonados --remote --file /tmp/clubes.sql --config worker/wrangler.toml
+rm /tmp/clubes.sql
+```
+
+Se puede repetir: actualiza los datos de cada club sin tocar su estado ni sus
+notas, y sólo borra los que ya no vienen en el CSV si nadie les ha puesto
+estado o notas. El script se niega a escribir el SQL dentro del repositorio.
+
+No es una lista para campañas: se escribe a cada club por separado, desde el
+correo del club.
+
 ## Consultar las altas
 
 Todas, en CSV: con la sesión del panel abierta, se descargan desde el

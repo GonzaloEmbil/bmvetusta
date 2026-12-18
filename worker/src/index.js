@@ -21,6 +21,7 @@ import { TEMPORADA, TEMPORADA_ANTERIOR } from './temporadas.js';
 import { renovacion } from './renovacion.js';
 import { rutasCampanas, rutasPublicas, campanasProgramadas } from './campanas.js';
 import { rutasProspectos } from './prospectos.js';
+import { rutasClubes } from './clubes.js';
 import { rutasResultados } from './resultados.js';
 import { rutasApi, rutasSenior } from './api.js';
 import { validarTorneo, correoTorneo } from './torneo.js';
@@ -451,6 +452,8 @@ export default {
       if (campanas) return campanas;
       const prospectos = await rutasProspectos(request, env, url, porAccess);
       if (prospectos) return prospectos;
+      const clubes = await rutasClubes(request, env, url, porAccess);
+      if (clubes) return clubes;
       const resultados = await rutasResultados(request, env, url);
       if (resultados) return resultados;
       const senior = await rutasSenior(request, env, ctx, url);

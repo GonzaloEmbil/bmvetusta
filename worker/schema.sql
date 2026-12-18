@@ -114,6 +114,29 @@ CREATE TABLE IF NOT EXISTS prospectos (
   actualizado_por TEXT NOT NULL DEFAULT ''
 );
 
+-- Clubes a los que invitar al Torneo (pestaña «Torneo › Clubes»). Salen de la
+-- API abierta de la RFEBM (equipos, provincia, teléfono), de las webs de los
+-- clubes y de la base de datos antigua del club. Muchos correos y teléfonos
+-- son de personas: nunca se usan en Campañas y el contacto es uno a uno.
+-- Se carga con scripts/importar-clubes.py, que respeta estado y notas.
+CREATE TABLE IF NOT EXISTS clubes_torneo (
+  id              INTEGER PRIMARY KEY AUTOINCREMENT,
+  clave           TEXT NOT NULL UNIQUE,        -- 'rfebm:<id_club>' o, sin id, 'bd:<primer correo>'
+  id_club         TEXT NOT NULL DEFAULT '',    -- id de club en la RFEBM; vacío si no se identificó
+  club            TEXT NOT NULL,               -- nombre aproximado, no oficial
+  equipos         TEXT NOT NULL DEFAULT '',    -- equipos sénior con liga y grupo
+  cantera         TEXT NOT NULL DEFAULT '',    -- equipos cadetes e infantiles
+  federacion      TEXT NOT NULL DEFAULT '',
+  provincia       TEXT NOT NULL DEFAULT '',
+  telefono        TEXT NOT NULL DEFAULT '',
+  email           TEXT NOT NULL DEFAULT '',    -- varios, separados por «; »
+  estado          TEXT NOT NULL DEFAULT '',    -- '' (sin contactar), contactado, interesado, inscrito, descartado
+  notas           TEXT NOT NULL DEFAULT '',
+  importado       TEXT NOT NULL DEFAULT '',    -- ISO UTC de la última carga
+  actualizado     TEXT NOT NULL DEFAULT '',    -- ISO UTC; sirve para no pisar ediciones simultáneas
+  actualizado_por TEXT NOT NULL DEFAULT ''
+);
+
 -- Contactos sueltos para campañas que no son abonados de ninguna temporada
 -- (lista «Otros»): por ejemplo, quien empezó el alta en Cluber sin llegar a
 -- pagar. Siguen la misma regla que los abonados: sólo reciben campañas si
