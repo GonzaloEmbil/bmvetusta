@@ -264,9 +264,9 @@ th[title]{cursor:help;text-decoration:underline dotted 1px;text-underline-offset
    por la tabla, que es larga. La navegación tiene su propio scroll para que
    la cuenta, al pie, se vea siempre. */
 .cuerpo{display:flex;align-items:flex-start;min-height:100vh}
-.lateral{flex:0 0 232px;position:sticky;top:0;height:100vh;background:var(--bg2);border-right:1px solid var(--l);display:flex;flex-direction:column}
-.lateral nav{flex:1 1 auto;overflow-y:auto;padding:14px 12px 18px}
-.marca{display:flex;align-items:center;gap:10px;height:77px;flex:0 0 auto;padding:0 20px;border-bottom:1px solid var(--l);font-weight:800;font-size:1.05rem;letter-spacing:-.2px}
+.lateral{flex:0 0 196px;min-width:0;position:sticky;top:0;height:100vh;background:var(--bg2);border-right:1px solid var(--l);display:flex;flex-direction:column}
+.lateral nav{flex:1 1 auto;overflow-y:auto;padding:14px 10px 18px}
+.marca{display:flex;align-items:center;gap:10px;height:77px;flex:0 0 auto;padding:0 16px;border-bottom:1px solid var(--l);font-weight:800;font-size:1.05rem;letter-spacing:-.2px}
 .marca .escudo{width:40px;height:40px;display:block;flex:0 0 auto}
 .columna{flex:1 1 auto;min-width:0}
 /* La sección: icono y nombre. Lleva a su primera subpestaña. La que
@@ -287,10 +287,10 @@ th[title]{cursor:help;text-decoration:underline dotted 1px;text-underline-offset
 .lateral button:focus-visible,#menu:focus-visible{outline:2px solid var(--t);outline-offset:1px}
 /* Al pie: quién ha entrado y el botón de salir. El correo se recorta con
    puntos suspensivos y entero en el title. */
-.cuenta{flex:0 0 auto;display:flex;align-items:center;gap:10px;padding:12px 12px 12px 16px;border-top:1px solid var(--l)}
-.avatar{flex:0 0 auto;width:30px;height:30px;border-radius:50%;background:var(--t);color:#fff;display:grid;place-items:center;font-weight:700;font-size:.8rem;text-transform:uppercase}
+.cuenta{flex:0 0 auto;display:flex;align-items:center;gap:6px;padding:10px 8px 10px 12px;border-top:1px solid var(--l)}
+.avatar{flex:0 0 auto;width:28px;height:28px;border-radius:50%;background:var(--t);color:#fff;display:grid;place-items:center;font-weight:700;font-size:.8rem;text-transform:uppercase}
 .quien{flex:1 1 auto;min-width:0;font-size:.78rem;color:var(--t2);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.cuenta .icono{flex:0 0 auto;display:grid;place-items:center;width:34px;height:34px;padding:0;border:0;background:none;color:var(--t3);border-radius:8px}
+.cuenta .icono{flex:0 0 auto;display:grid;place-items:center;width:30px;height:30px;padding:0;border:0;background:none;color:var(--t3);border-radius:8px}
 .cuenta .icono:hover{background:#eceef2;color:var(--t)}
 #salir:hover{color:var(--err)}
 /* Recargar: el icono gira mientras se piden los datos y luego, un momento,
