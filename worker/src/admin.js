@@ -354,19 +354,10 @@ dialog#club-dlg::backdrop{background:rgba(20,22,26,.45)}
 .barra-resultados{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:16px}
 .barra-resultados h2{margin:0;font-size:1.05rem;min-width:0}
 .barra-resultados .flecha{padding:6px 13px;font-size:1.05rem;line-height:1}
-.barra-resultados #res-resumen{margin-left:auto}
-#vista-resultados td{vertical-align:middle}
-td.partido-res{white-space:normal}
-.eq-res{display:flex;align-items:center;gap:7px;line-height:1.5}
-.eq-res+.eq-res{margin-top:3px}
-.eq-res.nuestro{font-weight:700}
-.escudo-res{width:20px;height:20px;object-fit:contain;flex:0 0 auto}
-td.lugar-res{white-space:normal;font-size:.82rem;color:var(--t2);min-width:160px}
-/* Imagen para redes, debajo de la tabla: una barra con los controles y,
-   debajo, un «escenario» oscuro con la imagen centrada. */
+/* Imagen para redes, debajo del selector de semana: una barra con los
+   controles y, debajo, un «escenario» oscuro con la imagen centrada. */
 .resultados-grid{display:block}
-.resultados-tabla{min-width:0}
-.grafica{margin-top:34px;padding-top:26px;border-top:1px solid var(--l)}
+.grafica{margin-top:6px}
 .grafica-cabecera{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:14px}
 .grafica-cabecera h3{margin:0 auto 0 0;font-size:1.05rem}
 .grafica-escenario{display:flex;justify-content:center;align-items:center;background:#1b1d22;border-radius:14px;padding:30px}
@@ -419,8 +410,6 @@ td.lugar-res{white-space:normal;font-size:.82rem;color:var(--t2);min-width:160px
   #graf-lienzo{height:auto;width:100%}
 }
 @media (max-width:768px){
-  .eq-res{justify-content:flex-end}
-  .barra-resultados #res-resumen{margin-left:0;width:100%}
 }
 /* Campañas */
 .barra-campanas{display:flex;justify-content:flex-end;margin-bottom:16px}
@@ -542,7 +531,7 @@ dialog#descarga::backdrop{background:rgba(20,22,26,.45)}
         Redes Sociales
       </button>
       <div class="subs">
-        <button class="sub" id="tab-resultados" data-vista="resultados" aria-controls="vista-resultados">Partidos semanales</button>
+        <button class="sub" id="tab-resultados" data-vista="resultados" aria-controls="vista-resultados">Partidos</button>
         <button class="sub" id="tab-cartel" data-vista="cartel" aria-controls="vista-cartel">Partido</button>
         <button class="sub" id="tab-mvp" data-vista="mvp" aria-controls="vista-mvp">MVP</button>
       </div>
@@ -714,23 +703,17 @@ dialog#descarga::backdrop{background:rgba(20,22,26,.45)}
   </section>
 
   <!-- Partidos de todos los equipos del club en una semana. Sólo tras Access. -->
-  <section id="vista-resultados" aria-label="Partidos semanales" hidden>
+  <!-- Imagen para redes con los partidos de una semana: el selector elige la
+       semana y la imagen se dibuja en el navegador y se descarga en JPG. -->
+  <section id="vista-resultados" aria-label="Partidos" hidden>
     <div class="barra-resultados">
       <button class="flecha" id="res-ant" aria-label="Semana anterior">‹</button>
       <h2 id="res-titulo"></h2>
       <button class="flecha" id="res-sig" aria-label="Semana siguiente">›</button>
       <button id="res-hoy">Esta semana</button>
-      <span class="nota" id="res-resumen"></span>
     </div>
+    <p class="msg" id="resultados-msg"></p>
     <div class="resultados-grid">
-      <div class="resultados-tabla">
-        <div class="tabla-wrap"><table>
-          <thead><tr><th>Día</th><th>Equipo</th><th>Partido</th><th>Resultado</th><th>Lugar</th></tr></thead>
-          <tbody id="cuerpo-resultados"></tbody>
-        </table></div>
-        <p class="msg" id="resultados-msg"></p>
-      </div>
-      <!-- Imagen para redes: se dibuja en el navegador y se descarga en JPG. -->
       <section class="grafica" aria-label="Imagen para redes sociales">
         <div class="grafica-cabecera">
           <h3>Imagen para redes</h3>
@@ -1179,7 +1162,7 @@ dialog#descarga::backdrop{background:rgba(20,22,26,.45)}
     patro2526: { tab: 'tab-patro2526', titulo: 'Patrocinadores 2025/2026', hash: '#patrocinadores-2025-26' },
     posibles:  { tab: 'tab-posibles',  titulo: 'Candidatos',  hash: '#patrocinadores-candidatos' },
     clubes:    { tab: 'tab-clubes',    titulo: 'Clubes para el Torneo', hash: '#torneo-clubes' },
-    resultados: { tab: 'tab-resultados', titulo: 'Partidos semanales', hash: '#resultados' },
+    resultados: { tab: 'tab-resultados', titulo: 'Partidos', hash: '#resultados' },
     cartel: { tab: 'tab-cartel', titulo: 'Cartel del partido', hash: '#partido' },
     mvp: { tab: 'tab-mvp', titulo: 'MVP del partido', hash: '#mvp' }
   };
