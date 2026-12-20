@@ -716,7 +716,6 @@ dialog#descarga::backdrop{background:rgba(20,22,26,.45)}
     <div class="resultados-grid">
       <section class="grafica" aria-label="Imagen para redes sociales">
         <div class="grafica-cabecera">
-          <h3>Imagen para redes</h3>
           <div class="segmento" role="group" aria-label="Qué mostrar">
             <button data-tipo-graf="partidos" class="on">Partidos</button><button data-tipo-graf="resultados">Resultados</button>
           </div>
