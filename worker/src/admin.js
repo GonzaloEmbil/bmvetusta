@@ -46,7 +46,6 @@ header{border-bottom:1px solid var(--l);padding:16px 22px;min-height:77px;displa
 header h1{font-size:1.25rem;margin:0;font-weight:800;letter-spacing:-.3px}
 /* Quién está dentro. Sólo aparece tras Access, que es cuando se sabe. */
 header .sp{flex:1}
-#recargar{min-width:132px}
 button{font:inherit;cursor:pointer;border-radius:9px;border:1.5px solid var(--l2);background:var(--bg);padding:9px 15px;font-weight:600}
 button:hover{background:var(--bg2)}
 button.pri{background:var(--t);color:#fff;border-color:var(--t)}
@@ -195,7 +194,6 @@ th[title]{cursor:help;text-decoration:underline dotted 1px;text-underline-offset
   /* El separador deja de empujar: los botones bajan a su propia línea. */
   header .sp{flex-basis:100%;height:0}
   header button{flex:1 1 0;padding:9px 8px;font-size:.82rem;white-space:nowrap}
-  #recargar{min-width:0}
 
   .filtros{margin-left:0;width:100%}
   .filtros input{width:100%;min-width:0}
@@ -292,8 +290,21 @@ th[title]{cursor:help;text-decoration:underline dotted 1px;text-underline-offset
 .cuenta{flex:0 0 auto;display:flex;align-items:center;gap:10px;padding:12px 12px 12px 16px;border-top:1px solid var(--l)}
 .avatar{flex:0 0 auto;width:30px;height:30px;border-radius:50%;background:var(--t);color:#fff;display:grid;place-items:center;font-weight:700;font-size:.8rem;text-transform:uppercase}
 .quien{flex:1 1 auto;min-width:0;font-size:.78rem;color:var(--t2);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-#salir{flex:0 0 auto;display:grid;place-items:center;width:34px;height:34px;padding:0;border:0;background:none;color:var(--t3);border-radius:8px}
-#salir:hover{background:#eceef2;color:var(--err)}
+.cuenta .icono{flex:0 0 auto;display:grid;place-items:center;width:34px;height:34px;padding:0;border:0;background:none;color:var(--t3);border-radius:8px}
+.cuenta .icono:hover{background:#eceef2;color:var(--t)}
+#salir:hover{color:var(--err)}
+/* Recargar: el icono gira mientras se piden los datos y luego, un momento,
+   pasa a un ✓ verde o a una ✕ roja. */
+#recargar .i-ok,#recargar .i-error{display:none}
+#recargar[data-estado="ok"] .i-recargar,#recargar[data-estado="error"] .i-recargar{display:none}
+#recargar[data-estado="ok"] .i-ok{display:block}
+#recargar[data-estado="error"] .i-error{display:block}
+#recargar[data-estado="ok"]{color:var(--ok)}
+#recargar[data-estado="error"]{color:var(--err)}
+#recargar:disabled{cursor:default;opacity:1}
+#recargar[data-estado="cargando"] .i-recargar{animation:girar .8s linear infinite}
+@keyframes girar{to{transform:rotate(360deg)}}
+@media (prefers-reduced-motion:reduce){ #recargar[data-estado="cargando"] .i-recargar{animation:none;opacity:.5} }
 /* El botón del menú y el velo sólo existen en el móvil. */
 #menu,.velo{display:none}
 main{container-type:inline-size}
@@ -572,7 +583,12 @@ dialog#descarga::backdrop{background:rgba(20,22,26,.45)}
     <div class="cuenta">
       <span class="avatar" id="avatar" aria-hidden="true">·</span>
       <span class="quien" id="quien">Sesión iniciada</span>
-      <button id="salir" title="Salir" aria-label="Salir">
+      <button id="recargar" class="icono" title="Recargar los datos" aria-label="Recargar los datos">
+        <svg class="i-recargar" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12a9 9 0 1 1-2.64-6.36"/><path d="M21 3v6h-6"/></svg>
+        <svg class="i-ok" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m5 12.5 4.5 4.5L19 7.5"/></svg>
+        <svg class="i-error" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg>
+      </button>
+      <button id="salir" class="icono" title="Salir" aria-label="Salir">
         <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><path d="m16 17 5-5-5-5M21 12H9"/></svg>
       </button>
     </div>
@@ -585,7 +601,6 @@ dialog#descarga::backdrop{background:rgba(20,22,26,.45)}
     </button>
     <h1 id="titulo">Abonados 2026/2027</h1>
     <span class="sp"></span>
-    <button id="recargar">Recargar</button>
     <button id="descargar">Descargar</button>
   </header>
   <main>
@@ -1400,10 +1415,11 @@ dialog#descarga::backdrop{background:rgba(20,22,26,.45)}
   // pantalla queda igual, así que el propio botón dice que lo ha hecho.
   document.getElementById('recargar').addEventListener('click', function(){
     var b = this;
-    b.disabled = true; b.textContent = 'Recargando…';
+    function estado(e, texto){ b.dataset.estado = e; b.title = texto; b.setAttribute('aria-label', texto); }
+    b.disabled = true; estado('cargando', 'Recargando…');
     cargar().then(function(ok){
-      b.textContent = ok ? 'Actualizado ✓' : 'Error ✕';
-      setTimeout(function(){ b.textContent = 'Recargar'; b.disabled = false; }, ok ? 1500 : 2500);
+      estado(ok ? 'ok' : 'error', ok ? 'Datos actualizados' : 'Error al recargar');
+      setTimeout(function(){ estado('', 'Recargar los datos'); b.disabled = false; }, ok ? 1500 : 2500);
     });
   });
   document.getElementById('buscar').addEventListener('input', pintar);
