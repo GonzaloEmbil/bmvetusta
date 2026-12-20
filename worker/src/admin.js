@@ -391,7 +391,9 @@ dialog#club-dlg::backdrop{background:rgba(20,22,26,.45)}
 .ct-bloque{display:grid;gap:8px}
 .ct-par{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:8px}
 /* Mientras se genera el vídeo no se tocan los datos: cambiarían a mitad. */
-.ct-ocupado .mvp-controles,.ct-ocupado .segmento{pointer-events:none;opacity:.55}
+.ct-ocupado .mvp-controles,.ct-ocupado .segmento,.ct-ocupado .ct-jornada{pointer-events:none;opacity:.55}
+.ct-jornada{padding:8px 10px;border:1.5px solid var(--l2);border-radius:9px;font:inherit;background:#fff;min-width:0;max-width:100%}
+@media (max-width:768px){ .ct-jornada{width:100%} }
 .ct-campos .segmento{display:flex}
 .ct-campos .segmento button{flex:1 1 0}
 #ct-lienzo{display:block;height:min(900px,76vh);width:auto;max-width:100%;border-radius:8px;box-shadow:0 14px 36px rgba(0,0,0,.5);background:#02071e}
@@ -742,27 +744,16 @@ dialog#descarga::backdrop{background:rgba(20,22,26,.45)}
       <div class="segmento" role="group" aria-label="Pieza">
         <button data-ct-tipo="previa" class="on">Previa</button><button data-ct-tipo="resultado">Resultado</button>
       </div>
+      <select id="ct-jornada" class="ct-jornada" aria-label="Jornada"><option value="">Cargando…</option></select>
       <span class="sp"></span>
       <button class="pri" id="ct-video">Descargar vídeo</button>
     </div>
-    <div class="mvp-grid">
-      <div class="mvp-controles">
-        <h3>Partido</h3>
-        <div class="mvp-campos ct-campos">
-          <label>Jornada <select id="ct-jornada"><option value="">Cargando…</option></select></label>
-          <p class="nota" id="ct-resumen"></p>
-          <p class="nota">Los datos salen de la federación.</p>
-        </div>
-      </div>
-      <div>
-        <div class="grafica-escenario"><canvas id="ct-lienzo" width="1080" height="1350"></canvas></div>
-        <div class="ct-barra">
-          <button id="ct-play">Pausa</button>
-          <input type="range" id="ct-tiempo" min="0" max="6" step="0.01" value="0" aria-label="Momento de la animación">
-        </div>
-        <p class="nota" id="ct-nota"></p>
-      </div>
+    <div class="grafica-escenario"><canvas id="ct-lienzo" width="1080" height="1350"></canvas></div>
+    <div class="ct-barra">
+      <button id="ct-play">Pausa</button>
+      <input type="range" id="ct-tiempo" min="0" max="6" step="0.01" value="0" aria-label="Momento de la animación">
     </div>
+    <p class="nota" id="ct-nota"></p>
   </section>
 
   <!-- MVP del partido del senior: votación (historia) y ganador (post). -->

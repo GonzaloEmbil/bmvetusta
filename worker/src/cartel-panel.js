@@ -918,16 +918,13 @@ export const CARTEL_JS = String.raw`
     return partes.join(' · ');
   }
   function ctVolcar(){
-    var d = ct.d[ct.tipo], l = ctLista(ct.tipo), s = document.getElementById('ct-jornada');
+    var l = ctLista(ct.tipo), s = document.getElementById('ct-jornada');
     document.querySelectorAll('[data-ct-tipo]').forEach(function(x){ x.classList.toggle('on', x.dataset.ctTipo === ct.tipo); });
     s.innerHTML = l.map(function(p){
       return '<option value="' + esc(p.jornada) + '">' + esc(ctEtiqueta(ct.tipo, p)) + '</option>';
     }).join('') || '<option value="">' + (ct.fed ? 'No hay partidos' : 'Cargando…') + '</option>';
     s.disabled = !l.length;
     if (ct.sel[ct.tipo]) s.value = ct.sel[ct.tipo];
-    document.getElementById('ct-resumen').textContent = !d.jornada ? '' : ct.tipo === 'previa'
-      ? [d.casa ? 'En casa' : 'Fuera', d.pabellon, [d.fecha, d.hora].filter(Boolean).join(' · ') || 'Fecha por definir'].filter(Boolean).join(' · ')
-      : [d.casa ? 'En casa' : 'Fuera', d.pie].filter(Boolean).join(' · ');
     document.getElementById('ct-tiempo').max = ctCues(ct.tipo).total;
   }
   function ctRefrescar(){
