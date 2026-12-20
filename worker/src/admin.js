@@ -532,7 +532,7 @@ dialog#descarga::backdrop{background:rgba(20,22,26,.45)}
       </button>
       <div class="subs">
         <button class="sub" id="tab-resultados" data-vista="resultados" aria-controls="vista-resultados">Partidos</button>
-        <button class="sub" id="tab-cartel" data-vista="cartel" aria-controls="vista-cartel">Partido</button>
+        <button class="sub" id="tab-cartel" data-vista="cartel" aria-controls="vista-cartel">Primer equipo</button>
         <button class="sub" id="tab-mvp" data-vista="mvp" aria-controls="vista-mvp">MVP</button>
       </div>
       </div>
@@ -736,57 +736,24 @@ dialog#descarga::backdrop{background:rgba(20,22,26,.45)}
     </div>
   </section>
 
-  <!-- Carteles animados del partido del senior: la previa y el resultado. -->
-  <section id="vista-cartel" aria-label="Cartel del partido" hidden>
+  <!-- Carteles animados del primer equipo: la previa y el resultado, con los
+       datos de la federación de la jornada que se elija. -->
+  <section id="vista-cartel" aria-label="Primer equipo" hidden>
     <div class="grafica-cabecera mvp-cabecera">
       <div class="segmento" role="group" aria-label="Pieza">
         <button data-ct-tipo="previa" class="on">Previa</button><button data-ct-tipo="resultado">Resultado</button>
       </div>
-      <div class="segmento" role="group" aria-label="Color de acento">
-        <button data-ct-acento="amarillo" class="on">Amarillo</button><button data-ct-acento="aqua">Aqua</button><button data-ct-acento="blanco">Blanco</button>
-      </div>
       <span class="sp"></span>
-      <button id="ct-imagen">Descargar JPG</button>
       <button class="pri" id="ct-video">Descargar vídeo</button>
     </div>
     <div class="mvp-grid">
       <div class="mvp-controles">
         <h3>Partido</h3>
         <div class="mvp-campos ct-campos">
-          <div class="segmento" role="group" aria-label="Campo">
-            <button data-ct-campo="casa">En casa</button><button data-ct-campo="fuera">Fuera</button>
-          </div>
-          <label>Rival <select id="ct-rival"></select></label>
-          <div id="ct-otro" hidden>
-            <label class="boton-archivo">Elegir su escudo<input type="file" id="ct-escudo" accept="image/png,image/webp,image/svg+xml,image/jpeg"></label>
-          </div>
-          <div class="ct-bloque" data-ct-solo="previa">
-            <label>Jornada <input id="ct-previa-jornada" inputmode="numeric" maxlength="2" autocomplete="off"></label>
-            <label>Pabellón <input id="ct-previa-pabellon" autocomplete="off"></label>
-            <div class="ct-par">
-              <label>Fecha <input id="ct-previa-fecha" placeholder="19/12" maxlength="5" autocomplete="off"></label>
-              <label>Hora <input id="ct-previa-hora" placeholder="20:00" maxlength="5" autocomplete="off"></label>
-            </div>
-            <label id="ct-rotulo-caja">Ciudad en el mapa <input id="ct-previa-rotulo" autocomplete="off"></label>
-            <label>Línea de cierre (opcional) <input id="ct-previa-cierre" autocomplete="off"></label>
-          </div>
-          <div class="ct-bloque" data-ct-solo="resultado" hidden>
-            <label>Jornada <input id="ct-resultado-jornada" inputmode="numeric" maxlength="2" autocomplete="off"></label>
-            <div class="ct-par">
-              <label>Goles del Vetusta <input id="ct-resultado-gv" inputmode="numeric" maxlength="2" autocomplete="off"></label>
-              <label>Goles del rival <input id="ct-resultado-gr" inputmode="numeric" maxlength="2" autocomplete="off"></label>
-            </div>
-            <label>Nombre del rival <input id="ct-resultado-corto" autocomplete="off"></label>
-            <label>Pie (pabellón y fecha) <input id="ct-resultado-pie" autocomplete="off"></label>
-          </div>
-          <button id="ct-rellenar">Rellenar con los datos de la federación</button>
+          <label>Jornada <select id="ct-jornada"><option value="">Cargando…</option></select></label>
+          <p class="nota" id="ct-resumen"></p>
+          <p class="nota">Los datos salen de la federación.</p>
         </div>
-        <details class="mvp-nuevo">
-          <summary>Tipografía</summary>
-          <p class="nota" id="ct-fuente-estado"></p>
-          <p class="nota">PP Neue Montreal es de pago y no está en la web. Si la cargas aquí (los archivos Book, Medium y Bold) se guarda sólo en este navegador.</p>
-          <label class="boton-archivo">Cargar la tipografía<input type="file" id="ct-fuente" accept=".otf,.ttf,.woff,.woff2" multiple></label>
-        </details>
       </div>
       <div>
         <div class="grafica-escenario"><canvas id="ct-lienzo" width="1080" height="1350"></canvas></div>
@@ -1163,7 +1130,7 @@ dialog#descarga::backdrop{background:rgba(20,22,26,.45)}
     posibles:  { tab: 'tab-posibles',  titulo: 'Candidatos',  hash: '#patrocinadores-candidatos' },
     clubes:    { tab: 'tab-clubes',    titulo: 'Clubes para el Torneo', hash: '#torneo-clubes' },
     resultados: { tab: 'tab-resultados', titulo: 'Partidos', hash: '#resultados' },
-    cartel: { tab: 'tab-cartel', titulo: 'Cartel del partido', hash: '#partido' },
+    cartel: { tab: 'tab-cartel', titulo: 'Primer equipo', hash: '#primer-equipo' },
     mvp: { tab: 'tab-mvp', titulo: 'MVP del partido', hash: '#mvp' }
   };
 
@@ -1461,7 +1428,7 @@ ${CARTEL_JS}
   else if (location.hash === '#patrocinadores-candidatos' || location.hash === '#patrocinadores-posibles') mostrar('posibles');
   else if (location.hash === '#torneo-clubes') mostrar('clubes');
   else if (location.hash === '#resultados') mostrar('resultados');
-  else if (location.hash === '#partido') mostrar('cartel');
+  else if (location.hash === '#primer-equipo' || location.hash === '#partido') mostrar('cartel');
   else if (location.hash === '#mvp') mostrar('mvp');
 
   if (CORREO) {

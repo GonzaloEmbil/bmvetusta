@@ -144,6 +144,9 @@ async function renovarLiga(env, temporada) {
       goleadores: liga.buildGoleadores(actas),
       calendario: await liga.conSedes(liga.buildCalendario(partidos), estadio),
       'proximo-partido': await liga.buildProximoPartido(partidos, estadio),
+      // Sólo para el panel (no está en ARCHIVOS): después de los de arriba,
+      // para aprovechar los pabellones que ya hayan consultado.
+      partidos: liga.buildPartidos(partidos, fila.estadios),
     };
     fila.actualizado = ahora;
   } catch (e) {
@@ -331,6 +334,7 @@ export async function rutasSenior(request, env, ctx, url) {
     resultados: fila.salida.resultados ?? [],
     proximo: fila.salida['proximo-partido'] ?? null,
     calendario: fila.salida.calendario ?? [],
+    partidos: fila.salida.partidos ?? [],
     clasificacion: fila.salida.clasificacion ?? null,
   }, 200, privada);
 }

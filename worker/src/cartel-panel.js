@@ -1,5 +1,5 @@
 /**
- * Sección «Partido» del panel: los dos carteles animados del senior.
+ * Sección «Primer equipo» del panel: los dos carteles animados del senior.
  *
  *  - Previa: el mapa (Asturias en casa; el trayecto desde Oviedo fuera), la
  *    sede, la fecha y la hora, «PRIMERA NACIONAL · Jornada N» y los escudos.
@@ -12,10 +12,14 @@
  * codifica en el navegador (WebCodecs, H.264) y se empaqueta en un MP4
  * escrito aquí mismo; no sale nada del equipo.
  *
+ * Los datos salen siempre de la federación: se elige la jornada y el cartel
+ * se rellena solo (rival, campo, sede, fecha y hora, o el marcador). Sólo se
+ * exporta en vídeo y siempre con el acento amarillo.
+ *
  * Escudos, logos y tipografías se cargan de balonmanovetusta.com (con CORS).
  * El diseño usa PP Neue Montreal, que es de pago y no puede ir en el
- * repositorio público: se usa si está instalada en el equipo o si se carga
- * en el panel (se guarda sólo en ese navegador); si no, Inter.
+ * repositorio público: se usa si está instalada en el equipo (o si se cargó
+ * antes en este navegador); si no, Inter.
  *
  * Como el resto de módulos del panel, va en String.raw: sin comillas
  * invertidas ni «${». Usa api() y guardarArchivo() del panel.
@@ -25,7 +29,7 @@ export const CARTEL_JS = String.raw`
   var CT_WEB = 'https://balonmanovetusta.com/src/assets/';
   var CT_W = 1080, CT_H = 1350, CT_M = 64, CT_FPS = 30;
   var CT_NAVY = '#02071E', CT_TINT = '#0D1537', CT_MUTED = '#B7C0D8', CT_BLANCO = '#FFFFFF';
-  var CT_ACENTOS = { amarillo: '#FFE000', aqua: '#3CCCBE', blanco: '#FFFFFF' };
+  var CT_ACENTOS = { amarillo: '#FFE000' };
   // Escenas y su duración en segundos, como en el diseño.
   var CT_ESCENAS = {
     previa: [['Mapa', 0.9], ['Cita', 1.5], ['Titular', 1.7], ['Cartel', 1.9]],
@@ -60,9 +64,10 @@ export const CARTEL_JS = String.raw`
   var ct = {
     tipo: 'previa', acento: 'amarillo', jugando: true, T: 0, t0: 0, raf: null,
     d: {
-      previa: { rival: 'camargo', casa: false, jornada: '', pabellon: '', fecha: '', hora: '', rotulo: '', cierre: '' },
-      resultado: { rival: 'salamanca', casa: false, jornada: '', gv: '', gr: '', corto: '', pie: '' }
+      previa: { rival: '', casa: false, jornada: '', pabellon: '', fecha: '', hora: '', rotulo: '' },
+      resultado: { rival: '', casa: false, jornada: '', gv: '', gr: '', corto: '', pie: '' }
     },
+    sel: { previa: '', resultado: '' },   // jornada elegida en cada pieza
     mapas: null, prom: {}, im: {}, rutas: {}, letras: {}, sombras: {}, altos: {},
     fam: 'Inter', pp: {}, fed: null, cargado: false, exportando: false
   };
@@ -109,7 +114,8 @@ export const CARTEL_JS = String.raw`
     return ct.prom[clave];
   }
   function ctEscudo(id){
-    if (id === 'otro') return Promise.resolve(ct.im['esc:otro'] || null);
+    if (!id) return Promise.resolve(null);
+    if (id.indexOf('fed:') === 0) return ctPedir('esc:' + id, '/admin/escudo?u=' + encodeURIComponent(id.slice(4)));
     return ctPedir('esc:' + id, CT_WEB + 'redes/escudos/' + id + '.webp');
   }
 
@@ -570,13 +576,6 @@ export const CARTEL_JS = String.raw`
     }
 
     ctCabecera(ctx, T, C, 0.6, ct.im.rfebm, 0.12);
-    if (d.cierre) {
-      var ci = ctEntra(T, C.Titular + 1.0, 0.7, 12);
-      ctx.save();
-      ctx.globalAlpha *= ci.a; ctx.translate(0, ci.y);
-      ctTexto(ctx, d.cierre.toUpperCase(), CT_M, { fam: ct.fam, peso: 500, tam: 22, esp: 22 * 0.16, arriba: 800, color: acento });
-      ctx.restore();
-    }
     ctx.restore();
     ctFundido(ctx, T, C);
   }
@@ -755,7 +754,8 @@ export const CARTEL_JS = String.raw`
   // ── Exportación ───────────────────────────────────────────────────────────
   function ctNombre(ext){
     var d = ct.d[ct.tipo];
-    return ct.tipo + (d.jornada ? '-j' + d.jornada : '') + '-' + d.rival + '.' + ext;
+    var r = ctRival(d.rival);
+    return ct.tipo + (d.jornada ? '-j' + d.jornada : '') + '-' + (r ? r.id : 'rival') + '.' + ext;
   }
   function ctNota(t, mal){
     var n = document.getElementById('ct-nota');
@@ -817,7 +817,6 @@ export const CARTEL_JS = String.raw`
           codificador.flush().then(function(){
             if (fallo || !avcC || !muestras.length) { fin(fallo || 'sin datos'); return; }
             guardarArchivo(mp4Montar(muestras, avcC, CT_W, CT_H, CT_FPS, color), ctNombre('mp4'));
-            ctRecordar();
             fin();
             ctNota('Vídeo descargado: ' + C.total.toFixed(0) + ' segundos, ' + CT_W + '×' + CT_H + '.');
           }).catch(function(e){ fin(e && e.message ? e.message : 'error al cerrar'); });
@@ -836,28 +835,6 @@ export const CARTEL_JS = String.raw`
       paso();
     }).catch(function(e){ fin(e && e.message ? e.message : 'error'); });
   }
-  // La imagen fija es el cartel ya asentado, antes del fundido final.
-  function ctFoto(){
-    var boton = document.getElementById('ct-imagen');
-    boton.disabled = true;
-    ctPreparar().then(function(){
-      var lienzo = document.createElement('canvas');
-      lienzo.width = CT_W; lienzo.height = CT_H;
-      ctDibujar(lienzo.getContext('2d'), ctCues(ct.tipo).Cartel + 0.5);
-      lienzo.toBlob(function(b){
-        boton.disabled = false;
-        if (!b) { ctNota('No se ha podido generar la imagen.', true); return; }
-        guardarArchivo(b, ctNombre('jpg'));
-        ctRecordar();
-      }, 'image/jpeg', 0.94);
-    });
-  }
-  // La sede de la previa se guarda para proponerla en el pie del resultado.
-  function ctRecordar(){
-    if (ct.tipo !== 'previa') return;
-    try { localStorage.setItem('bmv-cartel-previa', JSON.stringify({ jornada: ct.d.previa.jornada, pabellon: ct.d.previa.pabellon })); } catch (e) {}
-  }
-
   // ── Datos de la federación ────────────────────────────────────────────────
   function ctPabellon(n){
     n = String(n || '').replace(/\s+/g, ' ').trim();
@@ -865,63 +842,93 @@ export const CARTEL_JS = String.raw`
     return n.replace(/^pabellon\b/i, 'Pabellón').replace(/^polideportivo municipal\b/i, 'Polideportivo');
   }
   function ctDiaMes(f){ var m = /^(\d{4})-(\d\d)-(\d\d)/.exec(f || ''); return m ? m[3] + '/' + m[2] : ''; }
-  function ctRellenar(tipo){
+  function ctHora(f){ var h = String(f || '').slice(11, 16); return h && h !== '00:00' ? h : ''; }
+  function ctTitulo(s){
+    return String(s || '').toLowerCase().replace(/(^|[\s.-])(\S)/g, function(m, a, b){ return a + b.toUpperCase(); });
+  }
+  function ctCorto(p){ var r = ctRivalPorNombre(p.rival); return r ? r.corto : ctTitulo(p.rival); }
+
+  // Todos los partidos de liga del primer equipo, por jornada. Si el servidor
+  // aún no trae la lista completa (se rehace cada poco), se arma con los
+  // últimos resultados y los próximos partidos.
+  function ctPartidos(){
     var j = ct.fed;
-    if (!j || !j.ok) return false;
-    if (tipo === 'previa') {
-      var p = j.proximo, d = ct.d.previa;
-      if (!p || !p.local) return false;
-      var cal = (j.calendario || [])[0] || {};
-      var r = ctRivalPorNombre(p.es_local ? p.visitante.nombre : p.local.nombre);
-      d.casa = !!p.es_local; d.jornada = String(p.jornada || '');
-      d.rival = r ? r.id : 'otro';
-      d.fecha = p.fecha_por_definir ? '' : ctDiaMes(p.fecha);
-      d.hora = p.fecha_por_definir ? '' : String(p.fecha || '').slice(11, 16);
-      d.pabellon = (!d.casa && r && r.pabellon) || ctPabellon(cal.jornada === p.jornada ? cal.pabellon : '') || (d.casa ? CT_CASA : '');
-      d.rotulo = r ? r.rotulo : '';
-      return true;
+    if (!j || !j.ok) return [];
+    if (j.partidos && j.partidos.length) return j.partidos;
+    var por = {};
+    (j.resultados || []).forEach(function(u){
+      por[u.jornada] = { jornada: u.jornada, fecha: u.fecha, es_local: u.es_local, rival: u.rival, escudo_rival: u.escudo_rival,
+        jugado: true, goles_vetusta: u.goles_vetusta, goles_rival: u.goles_rival, pabellon: null };
+    });
+    (j.calendario || []).forEach(function(c){
+      if (!por[c.jornada]) por[c.jornada] = { jornada: c.jornada, fecha: c.fecha, es_local: c.es_local, rival: c.rival, escudo_rival: c.escudo_rival,
+        jugado: false, goles_vetusta: null, goles_rival: null, pabellon: c.pabellon };
+    });
+    return Object.keys(por).map(function(k){ return por[k]; })
+      .sort(function(a, b){ return (parseInt(a.jornada, 10) || 0) - (parseInt(b.jornada, 10) || 0); });
+  }
+  // La previa puede ser de cualquier jornada; el resultado, sólo de las jugadas.
+  function ctLista(tipo){
+    return ctPartidos().filter(function(p){ return tipo === 'previa' || p.jugado; });
+  }
+  // Por defecto, la previa del próximo partido y el resultado del último jugado.
+  function ctInicial(tipo){
+    var l = ctLista(tipo);
+    if (!l.length) return null;
+    if (tipo === 'resultado') {
+      return l.slice().sort(function(a, b){ return String(b.fecha).localeCompare(String(a.fecha)); })[0];
     }
-    var u = (j.resultados || [])[0], e = ct.d.resultado;
-    if (!u) return false;
-    var rv = ctRivalPorNombre(u.rival);
-    e.casa = !!u.es_local; e.jornada = String(u.jornada || '');
-    e.rival = rv ? rv.id : 'otro';
-    e.gv = String(u.goles_vetusta); e.gr = String(u.goles_rival);
-    e.corto = rv ? rv.corto : '';
-    var sede = '';
-    try { var g = JSON.parse(localStorage.getItem('bmv-cartel-previa') || 'null'); if (g && g.jornada === e.jornada) sede = g.pabellon; } catch (x) {}
-    if (!sede) sede = e.casa ? CT_CASA : ((rv && rv.pabellon) || '');
-    e.pie = [sede, ctDiaMes(u.fecha)].filter(Boolean).join(' · ');
-    return true;
+    var prox = ct.fed && ct.fed.proximo;
+    for (var i = 0; i < l.length; i++) if (prox && String(l[i].jornada) === String(prox.jornada)) return l[i];
+    for (i = 0; i < l.length; i++) if (!l[i].jugado) return l[i];
+    return l[l.length - 1];
+  }
+  // Vuelca un partido de la federación en los datos del cartel.
+  function ctAplicar(tipo, p){
+    var r = ctRivalPorNombre(p.rival), d = ct.d[tipo];
+    d.casa = !!p.es_local;
+    d.jornada = String(p.jornada || '');
+    d.rival = r ? r.id : (p.escudo_rival ? 'fed:' + p.escudo_rival : '');
+    var sede = (!d.casa && r && r.pabellon) || ctPabellon(p.pabellon) || (d.casa ? CT_CASA : '');
+    if (tipo === 'previa') {
+      d.fecha = ctDiaMes(p.fecha);
+      d.hora = ctHora(p.fecha);
+      d.pabellon = sede;
+      d.rotulo = r ? r.rotulo : '';
+    } else {
+      d.gv = String(p.goles_vetusta);
+      d.gr = String(p.goles_rival);
+      d.corto = ctCorto(p);
+      d.pie = [sede, ctDiaMes(p.fecha)].filter(Boolean).join(' · ');
+    }
+  }
+  function ctElegir(tipo, jornada){
+    var l = ctLista(tipo);
+    for (var i = 0; i < l.length; i++) {
+      if (String(l[i].jornada) === String(jornada)) { ct.sel[tipo] = String(l[i].jornada); ctAplicar(tipo, l[i]); return true; }
+    }
+    return false;
   }
 
   // ── Controles ─────────────────────────────────────────────────────────────
-  var CT_CAMPOS = {
-    previa: ['jornada', 'pabellon', 'fecha', 'hora', 'rotulo', 'cierre'],
-    resultado: ['jornada', 'gv', 'gr', 'corto', 'pie']
-  };
-  function ctVolcar(){
-    var d = ct.d[ct.tipo];
-    document.querySelectorAll('[data-ct-solo]').forEach(function(x){ x.hidden = x.dataset.ctSolo !== ct.tipo; });
-    document.getElementById('ct-rival').value = d.rival;
-    document.querySelectorAll('[data-ct-campo]').forEach(function(x){ x.classList.toggle('on', (x.dataset.ctCampo === 'casa') === d.casa); });
-    document.querySelectorAll('[data-ct-tipo]').forEach(function(x){ x.classList.toggle('on', x.dataset.ctTipo === ct.tipo); });
-    CT_CAMPOS[ct.tipo].forEach(function(k){ document.getElementById('ct-' + ct.tipo + '-' + k).value = d[k] || ''; });
-    document.getElementById('ct-rotulo-caja').hidden = d.casa;
-    document.getElementById('ct-otro').hidden = d.rival !== 'otro';
-    var C = ctCues(ct.tipo), barra = document.getElementById('ct-tiempo');
-    barra.max = C.total;
-    ctNota('');
+  function ctEtiqueta(tipo, p){
+    var partes = ['Jornada ' + p.jornada, (p.es_local ? 'vs ' : 'en ') + ctCorto(p)];
+    if (tipo === 'resultado') partes.push(p.goles_vetusta + '-' + p.goles_rival);
+    else partes.push(p.jugado ? 'jugado' : (p.fecha ? ctDiaMes(p.fecha) : 'sin fecha'));
+    return partes.join(' · ');
   }
-  // Al cambiar de rival o de campo se proponen sus datos conocidos.
-  function ctPorDefecto(){
-    var d = ct.d[ct.tipo], r = ctRival(d.rival);
-    if (ct.tipo === 'previa') {
-      d.rotulo = r ? r.rotulo : '';
-      d.pabellon = d.casa ? CT_CASA : ((r && r.pabellon) || '');
-    } else {
-      d.corto = r ? r.corto : '';
-    }
+  function ctVolcar(){
+    var d = ct.d[ct.tipo], l = ctLista(ct.tipo), s = document.getElementById('ct-jornada');
+    document.querySelectorAll('[data-ct-tipo]').forEach(function(x){ x.classList.toggle('on', x.dataset.ctTipo === ct.tipo); });
+    s.innerHTML = l.map(function(p){
+      return '<option value="' + esc(p.jornada) + '">' + esc(ctEtiqueta(ct.tipo, p)) + '</option>';
+    }).join('') || '<option value="">' + (ct.fed ? 'No hay partidos' : 'Cargando…') + '</option>';
+    s.disabled = !l.length;
+    if (ct.sel[ct.tipo]) s.value = ct.sel[ct.tipo];
+    document.getElementById('ct-resumen').textContent = !d.jornada ? '' : ct.tipo === 'previa'
+      ? [d.casa ? 'En casa' : 'Fuera', d.pabellon, [d.fecha, d.hora].filter(Boolean).join(' · ') || 'Fecha por definir'].filter(Boolean).join(' · ')
+      : [d.casa ? 'En casa' : 'Fuera', d.pie].filter(Boolean).join(' · ');
+    document.getElementById('ct-tiempo').max = ctCues(ct.tipo).total;
   }
   function ctRefrescar(){
     ctPreparar().then(function(){ if (!ct.jugando) ctPintarUna(); });
@@ -952,21 +959,18 @@ export const CARTEL_JS = String.raw`
   function ctCargar(){
     if (!ct.cargado) {
       ct.cargado = true;
-      var s = document.getElementById('ct-rival');
-      CT_RIVALES.forEach(function(r){
-        var o = document.createElement('option');
-        o.value = r.id; o.textContent = r.corto;
-        s.appendChild(o);
-      });
-      var otro = document.createElement('option');
-      otro.value = 'otro'; otro.textContent = 'Otro (con su escudo)';
-      s.appendChild(otro);
-      ctPorDefecto();
       api('/admin/senior').then(function(r){ return r.json(); }).then(function(j){
         ct.fed = j;
-        ctRellenar('previa'); ctRellenar('resultado');
+        ['previa', 'resultado'].forEach(function(t){
+          var p = ctInicial(t);
+          if (p) ctElegir(t, p.jornada);
+        });
         ctVolcar(); ctRefrescar();
-      }).catch(function(){});
+        ctNota(ctPartidos().length ? '' : 'La federación no ha devuelto partidos del primer equipo.', !ctPartidos().length);
+      }).catch(function(){
+        ct.cargado = false;                           // se reintenta al volver a la sección
+        ctNota('No se han podido cargar los datos de la federación.', true);
+      });
     }
     ctVolcar();
     ctRefrescar();
@@ -975,31 +979,10 @@ export const CARTEL_JS = String.raw`
   document.querySelectorAll('[data-ct-tipo]').forEach(function(b){
     b.addEventListener('click', function(){ ct.tipo = b.dataset.ctTipo; ct.T = 0; ct.t0 = performance.now(); ctVolcar(); ctRefrescar(); });
   });
-  document.querySelectorAll('[data-ct-acento]').forEach(function(b){
-    b.addEventListener('click', function(){
-      ct.acento = b.dataset.ctAcento;
-      document.querySelectorAll('[data-ct-acento]').forEach(function(x){ x.classList.toggle('on', x === b); });
-      ctRefrescar();
-    });
-  });
-  document.querySelectorAll('[data-ct-campo]').forEach(function(b){
-    b.addEventListener('click', function(){ ct.d[ct.tipo].casa = b.dataset.ctCampo === 'casa'; ctPorDefecto(); ctVolcar(); ctRefrescar(); });
-  });
-  document.getElementById('ct-rival').addEventListener('change', function(){
-    ct.d[ct.tipo].rival = this.value; ctPorDefecto(); ctVolcar(); ctRefrescar();
-  });
-  Object.keys(CT_CAMPOS).forEach(function(tipo){
-    CT_CAMPOS[tipo].forEach(function(k){
-      document.getElementById('ct-' + tipo + '-' + k).addEventListener('input', function(){
-        ct.d[tipo][k] = this.value;
-        if (!ct.jugando) ctPintarUna();
-      });
-    });
-  });
-  document.getElementById('ct-rellenar').addEventListener('click', function(){
-    var hecho = ctRellenar(ct.tipo);
+  document.getElementById('ct-jornada').addEventListener('change', function(){
+    if (!ctElegir(ct.tipo, this.value)) return;
+    ct.T = 0; ct.t0 = performance.now();
     ctVolcar(); ctRefrescar();
-    if (!hecho) ctNota('No hay datos de la federación para rellenar.', true);
   });
   document.getElementById('ct-play').addEventListener('click', function(){
     ct.jugando = !ct.jugando;
@@ -1012,43 +995,4 @@ export const CARTEL_JS = String.raw`
     ctPintarUna();
   });
   document.getElementById('ct-video').addEventListener('click', ctVideo);
-  document.getElementById('ct-imagen').addEventListener('click', ctFoto);
-  // Escudo de un rival que no está en la lista: se lee en el navegador.
-  document.getElementById('ct-escudo').addEventListener('change', function(){
-    var f = this.files && this.files[0];
-    this.value = '';
-    if (!f) return;
-    var lector = new FileReader();
-    lector.onload = function(){
-      ctImagen(lector.result).then(function(i){
-        if (!i) { ctNota('No se ha podido abrir esa imagen.', true); return; }
-        ct.im['esc:otro'] = i;
-        if (!ct.jugando) ctPintarUna();
-      });
-    };
-    lector.readAsDataURL(f);
-  });
-  // Tipografía del diseño: se guarda en este navegador (IndexedDB) y no se sube.
-  document.getElementById('ct-fuente').addEventListener('change', function(){
-    var archivos = Array.prototype.slice.call(this.files || []);
-    this.value = '';
-    if (!archivos.length) return;
-    Promise.all(archivos.map(function(f){
-      var peso = /bold/i.test(f.name) ? 700 : /medium/i.test(f.name) ? 500 : /book|regular/i.test(f.name) ? 400 : 0;
-      if (!peso) return false;
-      return f.arrayBuffer().then(function(buf){
-        return ctUsarFuente(peso, buf.slice(0)).then(function(ok){
-          if (!ok) return false;
-          return ctBase().then(function(bd){
-            if (bd) try { bd.transaction('fuentes', 'readwrite').objectStore('fuentes').put(buf, String(peso)); } catch (e) {}
-            return true;
-          });
-        });
-      });
-    })).then(function(r){
-      ctFamilia();
-      if (!r.some(Boolean)) ctNota('No se ha reconocido ninguna tipografía: los archivos deben llamarse …Book, …Medium y …Bold.', true);
-      if (!ct.jugando) ctPintarUna();
-    });
-  });
 `;

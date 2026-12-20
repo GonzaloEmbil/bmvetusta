@@ -715,6 +715,34 @@ export function buildResultados(matches, teamId = TEAM_ID) {
 }
 
 /**
+ * Todos los partidos de liga del equipo, por jornada, para el panel (los
+ * carteles del primer equipo se hacen eligiendo la jornada). No es uno de los
+ * JSON públicos. `estadios` son los pabellones ya consultados ({ id: registro
+ * de /ws/estadio }): sólo se usan, no se piden, así que no añade consultas.
+ */
+export function buildPartidos(matches, estadios = {}, teamId = TEAM_ID) {
+  return matches
+    .filter((m) => matchHasVetusta(m, teamId))
+    .map((m) => {
+      const esLocal = sideIsVetusta(m, 'local', teamId);
+      const jugado = isFinished(m);
+      const est = m.id_estadio ? estadios[String(m.id_estadio)] : null;
+      return {
+        jornada: m.jornada,
+        fecha: hasValidDate(m) ? m.fecha : '',
+        es_local: esLocal,
+        rival: esLocal ? m.nombre_visitante : m.nombre_local,
+        escudo_rival: (esLocal ? m.url_escudo_visitante : m.url_escudo_local) || null,
+        jugado,
+        goles_vetusta: jugado ? parseInt(esLocal ? m.resultado_local : m.resultado_visitante, 10) : null,
+        goles_rival: jugado ? parseInt(esLocal ? m.resultado_visitante : m.resultado_local, 10) : null,
+        pabellon: est && est.nombre_estadio ? pabellonBonito(est.nombre_estadio) : null,
+      };
+    })
+    .sort((a, b) => (parseInt(a.jornada, 10) || 0) - (parseInt(b.jornada, 10) || 0));
+}
+
+/**
  * Build proximo-partido.json — next match banner data.
  *
  * `fetchStadium(id)` resolves to the /ws/estadio record ({ nombre_estadio,
