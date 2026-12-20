@@ -392,7 +392,7 @@ export const DESCARGAS_JS = String.raw`
 
   function cerrarDescarga(){ if (ventana.close) ventana.close(); else ventana.removeAttribute('open'); }
 
-  document.getElementById('descargar').addEventListener('click', abrirDescarga);
+  document.querySelectorAll('.filtros .descargar').forEach(function(b){ b.addEventListener('click', abrirDescarga); });
   document.getElementById('descarga-cancelar').addEventListener('click', cerrarDescarga);
   // Un clic fuera de la caja (sobre el fondo oscuro) también la cierra.
   ventana.addEventListener('click', function(e){ if (e.target === ventana) cerrarDescarga(); });

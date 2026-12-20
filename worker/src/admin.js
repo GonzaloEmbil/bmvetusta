@@ -40,12 +40,11 @@ export const ADMIN_HTML = `<!DOCTYPE html>
 [hidden]{display:none!important}
 :root{--t:#14161a;--t2:#4a5058;--t3:#7b828b;--l:#e2e5ea;--l2:#cbd1d9;--bg:#fff;--bg2:#f6f7f9;--ok:#17803d;--err:#c0392b}
 body{margin:0;background:var(--bg);color:var(--t);font:15px/1.5 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif}
-/* Alto fijo de 77px: el mismo que el bloque del escudo en la barra lateral,
-   para que la línea inferior de los dos quede a la misma altura. */
-header{border-bottom:1px solid var(--l);padding:16px 22px;min-height:77px;display:flex;align-items:center;gap:12px;flex-wrap:wrap}
-header h1{font-size:1.25rem;margin:0;font-weight:800;letter-spacing:-.3px}
-/* Quién está dentro. Sólo aparece tras Access, que es cuando se sabe. */
-header .sp{flex:1}
+/* Cabecera: en el escritorio no se ve (la barra lateral ya dice dónde se
+   está), pero el título sigue ahí para los lectores de pantalla. En el móvil
+   es la barra con el botón del menú y el título. */
+header{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+header h1{font-size:1.1rem;margin:0;font-weight:800;letter-spacing:-.3px}
 button{font:inherit;cursor:pointer;border-radius:9px;border:1.5px solid var(--l2);background:var(--bg);padding:9px 15px;font-weight:600}
 button:hover{background:var(--bg2)}
 button.pri{background:var(--t);color:#fff;border-color:var(--t)}
@@ -179,6 +178,8 @@ th[title]{cursor:help;text-decoration:underline dotted 1px;text-underline-offset
    automático es lo que lo empuja al extremo derecho. */
 .fila-mods{display:flex;gap:16px;align-items:flex-end;flex-wrap:wrap}
 .filtros{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-left:auto}
+/* Descargar va junto a la búsqueda: baja lo que se ve con ella y el filtro. */
+.filtros .descargar{display:inline-flex;align-items:center;gap:7px}
 
 /* ── Móvil ────────────────────────────────────────────────────────────────
    Dieciséis columnas no caben en un teléfono por mucho que se encojan, así
@@ -188,15 +189,13 @@ th[title]{cursor:help;text-decoration:underline dotted 1px;text-underline-offset
    son el mismo HTML. */
 @media (max-width: 768px){
   main{padding:14px}
-  header{padding:14px 16px;gap:10px}
-  header{min-height:0}
-  header h1{font-size:1.1rem}
-  /* El separador deja de empujar: los botones bajan a su propia línea. */
-  header .sp{flex-basis:100%;height:0}
-  header button{flex:1 1 0;padding:9px 8px;font-size:.82rem;white-space:nowrap}
+  header{position:static;width:auto;height:auto;overflow:visible;clip:auto;white-space:normal;display:flex;align-items:center;gap:10px;padding:12px 16px;border-bottom:1px solid var(--l)}
 
   .filtros{margin-left:0;width:100%}
   .filtros input{width:100%;min-width:0}
+  /* En los abonados, la búsqueda y Descargar comparten fila. */
+  .filtros.con-descarga{flex-wrap:nowrap}
+  .filtros.con-descarga input{width:auto;flex:1 1 auto}
 
   .tabla-wrap{border:0;border-radius:0;overflow:visible}
   table{font-size:.9rem}
@@ -603,8 +602,6 @@ dialog#descarga::backdrop{background:rgba(20,22,26,.45)}
       <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h16"/></svg>
     </button>
     <h1 id="titulo">Abonados 2026/2027</h1>
-    <span class="sp"></span>
-    <button id="descargar">Descargar</button>
   </header>
   <main>
   <section id="vista-actual" aria-label="Abonados 2026/2027">
@@ -633,8 +630,9 @@ dialog#descarga::backdrop{background:rgba(20,22,26,.45)}
         <div class="segmento" role="group" aria-label="Filtrar por pago">
           <button data-filtro-pago="todos" class="on">Todos</button><button data-filtro-pago="si">Han pagado</button><button data-filtro-pago="no">No han pagado</button>
         </div>
-        <div class="filtros">
+        <div class="filtros con-descarga">
           <input type="search" id="buscar" placeholder="Buscar por nombre, DNI, correo…">
+          <button class="descargar"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v12M7 10l5 5 5-5M5 21h14"/></svg>Descargar</button>
         </div>
       </div>
     </div>
@@ -676,8 +674,9 @@ dialog#descarga::backdrop{background:rgba(20,22,26,.45)}
         <div class="segmento" role="group" aria-label="Filtrar por renovación">
           <button data-filtro="todos" class="on">Todos</button><button data-filtro="si">Han renovado</button><button data-filtro="no">No han renovado</button>
         </div>
-        <div class="filtros">
+        <div class="filtros con-descarga">
           <input type="search" id="buscar-anterior" placeholder="Buscar por nombre, DNI, correo…">
+          <button class="descargar"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v12M7 10l5 5 5-5M5 21h14"/></svg>Descargar</button>
         </div>
       </div>
     </div>
@@ -1192,8 +1191,6 @@ dialog#descarga::backdrop{background:rgba(20,22,26,.45)}
     document.querySelectorAll('.lateral .grupo').forEach(function(g){ g.classList.toggle('activa', g.contains(pestana)); });
     cerrarMenu();
     document.getElementById('titulo').textContent = existente ? 'Campaña' : VISTAS[vista].titulo;
-    // Descargar es de los listados de abonados.
-    document.getElementById('descargar').hidden = vista !== 'actual' && vista !== 'anterior';
     try { history.replaceState(null, '', existente ? '#campanas' : (VISTAS[vista].hash || location.pathname + location.search)); } catch(e){}
     // Los resultados se piden a la federación al abrir la sección, no al
     // entrar en el panel: son nueve consultas que casi nunca hacen falta.
