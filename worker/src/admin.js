@@ -398,7 +398,9 @@ dialog#club-dlg::backdrop{background:rgba(20,22,26,.45)}
 .boton-archivo:hover{background:#eceef2}
 .boton-archivo input{position:absolute;width:1px;height:1px;opacity:0;pointer-events:none}
 /* MVP: lista de jugadores a la izquierda y la vista previa a la derecha. */
-.mvp-cabecera .sp{flex:1}
+/* El hueco que empuja Descargar a la derecha, igual en las tres páginas de
+   Redes sociales. */
+.grafica-cabecera .sp{flex:1}
 .mvp-jornada{display:inline-flex;align-items:center;gap:8px;font-weight:600}
 .mvp-jornada input,.mvp-campos input,.mvp-nuevo input:not([type=file]){padding:8px 10px;border:1.5px solid var(--l2);border-radius:9px;font:inherit;background:#fff}
 .mvp-jornada input{width:58px;text-align:center}
@@ -440,6 +442,7 @@ dialog#club-dlg::backdrop{background:rgba(20,22,26,.45)}
   .grafica-cabecera h3{flex-basis:100%}
   .grafica-cabecera .boton-archivo,.grafica-cabecera #graf-quitar{flex:1 1 0}
   .grafica-cabecera .pri{flex:1 1 100%}
+  .grafica-cabecera .sp{display:none}
   .semana-sel{width:100%}
   #res-hoy{flex:1 1 auto}
   .grafica-escenario{padding:14px}
@@ -779,6 +782,7 @@ dialog#descarga::backdrop{background:rgba(20,22,26,.45)}
           </div>
           <label class="boton-archivo">Elegir fondo<input type="file" id="graf-fondo" accept="image/*"></label>
           <button id="graf-quitar" hidden>Quitar fondo</button>
+          <span class="sp"></span>
           <button class="pri" id="graf-descargar">Descargar JPG</button>
         </div>
         <div class="grafica-escenario"><canvas id="graf-lienzo" width="1080" height="1350"></canvas></div>
