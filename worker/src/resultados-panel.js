@@ -34,10 +34,20 @@ export const RESULTADOS_JS = String.raw`
       : 'Semana del ' + l.getDate() + ' de ' + MESES[l.getMonth()] + ' al ' + d.getDate() + ' de ' + MESES[d.getMonth()];
   }
 
+  // Versión corta para el selector: «14–20 dic» o «29 dic – 4 ene». La
+  // semana en curso se rotula «Esta semana».
+  function semanaCorta(lunes){
+    if (lunes === lunesPorDefecto()) return 'Esta semana';
+    var l = deIso(lunes), d = deIso(masDias(lunes, 6));
+    var ml = MESES[l.getMonth()].slice(0, 3), md = MESES[d.getMonth()].slice(0, 3);
+    return ml === md ? l.getDate() + '–' + d.getDate() + ' ' + md : l.getDate() + ' ' + ml + ' – ' + d.getDate() + ' ' + md;
+  }
+
   function cargarResultados(){
     if (!semana) semana = lunesPorDefecto();
     var m = document.getElementById('resultados-msg');
-    document.getElementById('res-titulo').textContent = tituloSemana(semana);
+    document.getElementById('res-titulo').textContent = semanaCorta(semana);
+    document.getElementById('res-hoy').title = tituloSemana(semana) + (semana === lunesPorDefecto() ? '' : ' · Pulsa para volver a esta semana');
     m.className = 'msg'; m.textContent = 'Cargando…';
     var pedido = semana;
     return api('/admin/resultados?desde=' + pedido).then(function(r){ return r.json(); }).then(function(j){

@@ -261,25 +261,41 @@ th[title]{cursor:help;text-decoration:underline dotted 1px;text-underline-offset
   .vinc-tactil{display:block;font-size:.82rem;color:var(--t2);padding-top:4px}
 }
 .filtros input{padding:9px 12px;border:1.5px solid var(--l2);border-radius:9px;font:inherit;min-width:220px}
-/* Barra lateral: una entrada por sección del área privada (de momento sólo
-   Abonados) y, colgando de cada una, sus subpestañas. El menú se queda fijo
-   al bajar por la tabla, que es larga. */
+/* Barra lateral: una entrada por sección del área privada y, colgando de
+   cada una, sus subpestañas. Ocupa todo el alto y se queda quieta al bajar
+   por la tabla, que es larga. La navegación tiene su propio scroll para que
+   la cuenta, al pie, se vea siempre. */
 .cuerpo{display:flex;align-items:flex-start;min-height:100vh}
-/* Ocupa todo el alto y se queda quieta al bajar por la tabla. */
-.lateral{flex:0 0 200px;position:sticky;top:0;height:100vh;overflow-y:auto;background:var(--bg2);border-right:1px solid var(--l);padding:0 12px 18px;display:flex;flex-direction:column}
-/* Quién ha entrado, al pie de la barra. Un correo largo baja de línea en vez
-   de cortarse. */
-.quien{margin:auto -12px 0;padding:14px 16px 0;border-top:1px solid var(--l);font-size:.7rem;color:var(--t3);overflow-wrap:anywhere}
-.marca{display:flex;align-items:center;gap:10px;height:77px;margin:0 -12px 16px;padding:0 20px;border-bottom:1px solid var(--l);font-weight:800;font-size:1.05rem;letter-spacing:-.2px}
+.lateral{flex:0 0 232px;position:sticky;top:0;height:100vh;background:var(--bg2);border-right:1px solid var(--l);display:flex;flex-direction:column}
+.lateral nav{flex:1 1 auto;overflow-y:auto;padding:14px 12px 18px}
+.marca{display:flex;align-items:center;gap:10px;height:77px;flex:0 0 auto;padding:0 20px;border-bottom:1px solid var(--l);font-weight:800;font-size:1.05rem;letter-spacing:-.2px}
 .marca .escudo{width:40px;height:40px;display:block;flex:0 0 auto}
 .columna{flex:1 1 auto;min-width:0}
-.lateral .seccion{display:flex;align-items:center;gap:10px;width:100%;border:0;background:none;padding:9px 12px;border-radius:9px;font-weight:800;color:var(--t);text-align:left}
-.lateral .seccion:hover{background:#eceef2}
-.lateral .seccion svg{flex:0 0 auto}
-.lateral .subs{display:flex;flex-direction:column;gap:2px;margin:4px 0 0 21px;padding-left:12px;border-left:1px solid var(--l2)}
-.lateral .sub{border:0;background:none;text-align:left;padding:7px 12px;border-radius:8px;color:var(--t2);font-weight:600}
+/* La sección: icono y nombre. Lleva a su primera subpestaña. La que
+   contiene la pestaña abierta (.activa) se marca en negro; las demás, en gris. */
+.lateral .seccion{display:flex;align-items:center;gap:10px;width:100%;border:0;background:none;padding:8px 10px;border-radius:9px;font-weight:700;font-size:.92rem;color:var(--t2);text-align:left}
+.lateral .seccion:hover{background:#eceef2;color:var(--t)}
+.lateral .seccion svg{flex:0 0 auto;color:var(--t3)}
+.lateral .grupo.activa .seccion{color:var(--t)}
+.lateral .grupo.activa .seccion svg{color:var(--t)}
+.lateral .grupo+.grupo{margin-top:10px}
+/* Las subpestañas cuelgan de una guía vertical; la abierta, en blanco con un
+   trazo negro sobre la guía, para que se lea de un vistazo dónde se está. */
+.lateral .subs{display:flex;flex-direction:column;gap:1px;margin:2px 0 0 19px;padding-left:10px;border-left:1px solid var(--l2)}
+.lateral .sub{position:relative;border:0;background:none;text-align:left;padding:6px 10px;border-radius:7px;color:var(--t2);font-weight:500;font-size:.9rem}
 .lateral .sub:hover{background:#eceef2;color:var(--t)}
-.lateral .sub[aria-current="page"]{background:var(--t);color:#fff}
+.lateral .sub[aria-current="page"]{background:var(--bg);color:var(--t);font-weight:700;box-shadow:0 0 0 1px var(--l),0 1px 2px rgba(20,22,26,.06)}
+.lateral .sub[aria-current="page"]::before{content:"";position:absolute;left:-11.5px;top:7px;bottom:7px;width:2px;border-radius:2px;background:var(--t)}
+.lateral button:focus-visible,#menu:focus-visible{outline:2px solid var(--t);outline-offset:1px}
+/* Al pie: quién ha entrado y el botón de salir. El correo se recorta con
+   puntos suspensivos y entero en el title. */
+.cuenta{flex:0 0 auto;display:flex;align-items:center;gap:10px;padding:12px 12px 12px 16px;border-top:1px solid var(--l)}
+.avatar{flex:0 0 auto;width:30px;height:30px;border-radius:50%;background:var(--t);color:#fff;display:grid;place-items:center;font-weight:700;font-size:.8rem;text-transform:uppercase}
+.quien{flex:1 1 auto;min-width:0;font-size:.78rem;color:var(--t2);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#salir{flex:0 0 auto;display:grid;place-items:center;width:34px;height:34px;padding:0;border:0;background:none;color:var(--t3);border-radius:8px}
+#salir:hover{background:#eceef2;color:var(--err)}
+/* El botón del menú y el velo sólo existen en el móvil. */
+#menu,.velo{display:none}
 main{container-type:inline-size}
 /* Filtro de renovación: tres opciones excluyentes en una sola pieza. */
 .segmento{display:inline-flex;border:1.5px solid var(--l2);border-radius:9px;overflow:hidden}
@@ -287,7 +303,6 @@ main{container-type:inline-size}
 .segmento button+button{border-left:1.5px solid var(--l2)}
 .segmento button.on{background:var(--t);color:#fff}
 .kpis.cuatro{max-width:820px}
-.lateral .grupo+.grupo{margin-top:18px}
 /* Patrocinadores: el logo en una cajita blanca, como en la web. */
 .logo-patro{display:block;width:96px;height:48px;object-fit:contain;background:#fff;border:1px solid var(--l);border-radius:8px;padding:4px}
 td.logo{width:1%}
@@ -351,9 +366,15 @@ dialog#club-dlg::backdrop{background:rgba(20,22,26,.45)}
 #posible .acciones .izq{margin-right:auto}
 @media (max-width:640px){ .rejilla{grid-template-columns:minmax(0,1fr)} }
 /* Resultados */
-.barra-resultados{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:16px}
-.barra-resultados h2{margin:0;font-size:1.05rem;min-width:0}
-.barra-resultados .flecha{padding:6px 13px;font-size:1.05rem;line-height:1}
+/* Selector de semana, en la misma fila que el resto de controles: flechas a
+   los lados y, en medio, la semana; pulsarla vuelve a la semana en curso. */
+.semana-sel{display:inline-flex;border:1.5px solid var(--l2);border-radius:9px;overflow:hidden}
+.semana-sel button{border:0;border-radius:0;padding:8px 12px;font-size:.85rem}
+.semana-sel button+button{border-left:1.5px solid var(--l2)}
+#res-ant,#res-sig{font-size:1.05rem;line-height:1;padding:7px 12px}
+#res-hoy{min-width:112px;font-weight:700}
+#resultados-msg:empty{display:none}
+.semana-sel button:hover{background:#eceef2}
 /* Imagen para redes, debajo del selector de semana: una barra con los
    controles y, debajo, un «escenario» oscuro con la imagen centrada. */
 .resultados-grid{display:block}
@@ -408,6 +429,8 @@ dialog#club-dlg::backdrop{background:rgba(20,22,26,.45)}
   .grafica-cabecera h3{flex-basis:100%}
   .grafica-cabecera .boton-archivo,.grafica-cabecera #graf-quitar{flex:1 1 0}
   .grafica-cabecera .pri{flex:1 1 100%}
+  .semana-sel{width:100%}
+  #res-hoy{flex:1 1 auto}
   .grafica-escenario{padding:14px}
   #graf-lienzo{height:auto;width:100%}
 }
@@ -460,18 +483,25 @@ dialog#descarga::backdrop{background:rgba(20,22,26,.45)}
 #descarga .cancelar:hover{color:var(--t)}
 @container (min-width:576px){ .kpis.cuatro{grid-template-columns:repeat(4,minmax(0,1fr))} }
 @media (max-width: 768px){
-  /* En el móvil la barra pasa arriba: la sección como rótulo y sus
-     subpestañas en una fila, a partes iguales. */
-  .cuerpo{flex-direction:column;align-items:stretch;min-height:0}
-  .lateral{position:static;height:auto;flex:none;border-right:0;border-bottom:1px solid var(--l);padding:0 16px 12px}
-  .marca{height:auto;margin:0 -16px 12px;padding:12px 16px}
-  .marca .escudo{width:32px;height:32px}
-  .lateral .seccion{padding:0 0 10px;font-size:.92rem}
-  .lateral .seccion:hover{background:none}
-  .lateral .subs{flex-direction:row;gap:8px;margin:0;padding:0;border:0}
-  .lateral .sub{flex:1 1 0;text-align:center;border:1.5px solid var(--l2);padding:8px 6px}
-  .lateral .sub[aria-current="page"]{border-color:var(--t)}
-  .quien{margin:12px -16px 0;padding:10px 16px 0}
+  /* En el móvil la barra es un cajón que sale por la izquierda con el botón
+     ☰ de la cabecera, sobre un velo oscuro. Cerrado queda fuera de la
+     pantalla y con visibility:hidden, para que el tabulador no entre en él. */
+  .cuerpo{display:block;min-height:0}
+  .lateral{position:fixed;z-index:50;left:0;top:0;bottom:0;height:auto;width:min(300px,86vw);transform:translateX(-100%);visibility:hidden;transition:transform .22s ease,visibility 0s linear .22s;box-shadow:none}
+  .menu-abierto .lateral{transform:none;visibility:visible;transition:transform .22s ease;box-shadow:0 0 40px rgba(0,0,0,.25)}
+  .velo{display:block;position:fixed;inset:0;z-index:40;background:rgba(20,22,26,.45);opacity:0;pointer-events:none;transition:opacity .22s}
+  .menu-abierto .velo{opacity:1;pointer-events:auto}
+  .marca{height:64px;padding:0 16px}
+  .marca .escudo{width:34px;height:34px}
+  /* Dedo, no ratón: objetivos más altos. */
+  .lateral .seccion{padding:10px}
+  .lateral .sub{padding:10px 12px;font-size:.95rem}
+  .lateral .sub[aria-current="page"]::before{top:10px;bottom:10px}
+  header #menu{display:grid;place-items:center;flex:0 0 auto;width:40px;height:40px;padding:0;margin-left:-6px;border:0;background:none;color:var(--t)}
+  header #menu:hover{background:#eceef2}
+  header h1{flex:1 1 0;min-width:0}
+  body.sin-scroll{overflow:hidden}
+  @media (prefers-reduced-motion:reduce){ .lateral,.velo{transition:none} }
   .segmento{width:100%}
   .segmento button{flex:1 1 0;padding:9px 4px;font-size:.8rem}
 }
@@ -480,7 +510,7 @@ dialog#descarga::backdrop{background:rgba(20,22,26,.45)}
 <body>
 <div id="panel" hidden>
   <div class="cuerpo">
-  <aside class="lateral">
+  <aside class="lateral" id="lateral">
     <div class="marca">
       <img class="escudo" src="${ESCUDO}" alt="Balonmano Vetusta" width="40" height="40">
       <span>Área privada</span>
@@ -520,7 +550,7 @@ dialog#descarga::backdrop{background:rgba(20,22,26,.45)}
       <!-- Sólo tras Access, como Campañas. -->
       <div class="grupo">
       <button class="seccion" data-ir="clubes">
-        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 3a14 14 0 0 1 0 18M12 3a14 14 0 0 0 0 18M3 12h18"/></svg>
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 21h8M12 17v4M7 4h10v5a5 5 0 0 1-10 0V4z"/><path d="M17 5h3v2a3 3 0 0 1-3 3M7 5H4v2a3 3 0 0 0 3 3"/></svg>
         Torneo
       </button>
       <div class="subs">
@@ -529,8 +559,8 @@ dialog#descarga::backdrop{background:rgba(20,22,26,.45)}
       </div>
       <div class="grupo" id="sec-resultados">
       <button class="seccion" data-ir="resultados">
-        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 21h8M12 17v4M7 4h10v5a5 5 0 0 1-10 0V4z"/><path d="M17 5h3v2a3 3 0 0 1-3 3M7 5H4v2a3 3 0 0 0 3 3"/></svg>
-        Redes Sociales
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><path d="m8.6 13.5 6.8 4M15.4 6.5l-6.8 4"/></svg>
+        Redes sociales
       </button>
       <div class="subs">
         <button class="sub" id="tab-resultados" data-vista="resultados" aria-controls="vista-resultados">Partidos</button>
@@ -539,15 +569,24 @@ dialog#descarga::backdrop{background:rgba(20,22,26,.45)}
       </div>
       </div>
     </nav>
-    <div class="quien" id="quien" hidden></div>
+    <div class="cuenta">
+      <span class="avatar" id="avatar" aria-hidden="true">·</span>
+      <span class="quien" id="quien">Sesión iniciada</span>
+      <button id="salir" title="Salir" aria-label="Salir">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><path d="m16 17 5-5-5-5M21 12H9"/></svg>
+      </button>
+    </div>
   </aside>
+  <div class="velo" id="velo"></div>
   <div class="columna">
   <header>
+    <button id="menu" aria-label="Abrir el menú" aria-controls="lateral" aria-expanded="false">
+      <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h16"/></svg>
+    </button>
     <h1 id="titulo">Abonados 2026/2027</h1>
     <span class="sp"></span>
     <button id="recargar">Recargar</button>
     <button id="descargar">Descargar</button>
-    <button id="salir">Salir</button>
   </header>
   <main>
   <section id="vista-actual" aria-label="Abonados 2026/2027">
@@ -708,16 +747,12 @@ dialog#descarga::backdrop{background:rgba(20,22,26,.45)}
   <!-- Imagen para redes con los partidos de una semana: el selector elige la
        semana y la imagen se dibuja en el navegador y se descarga en JPG. -->
   <section id="vista-resultados" aria-label="Partidos" hidden>
-    <div class="barra-resultados">
-      <button class="flecha" id="res-ant" aria-label="Semana anterior">‹</button>
-      <h2 id="res-titulo"></h2>
-      <button class="flecha" id="res-sig" aria-label="Semana siguiente">›</button>
-      <button id="res-hoy">Esta semana</button>
-    </div>
-    <p class="msg" id="resultados-msg"></p>
     <div class="resultados-grid">
       <section class="grafica" aria-label="Imagen para redes sociales">
         <div class="grafica-cabecera">
+          <div class="semana-sel" role="group" aria-label="Semana">
+            <button id="res-ant" aria-label="Semana anterior">‹</button><button id="res-hoy" title="Volver a esta semana"><span id="res-titulo">Esta semana</span></button><button id="res-sig" aria-label="Semana siguiente">›</button>
+          </div>
           <div class="segmento" role="group" aria-label="Qué mostrar">
             <button data-tipo-graf="partidos" class="on">Partidos</button><button data-tipo-graf="resultados">Resultados</button>
           </div>
@@ -732,6 +767,7 @@ dialog#descarga::backdrop{background:rgba(20,22,26,.45)}
           <button class="pri" id="graf-descargar">Descargar JPG</button>
         </div>
         <div class="grafica-escenario"><canvas id="graf-lienzo" width="1080" height="1350"></canvas></div>
+        <p class="msg" id="resultados-msg"></p>
         <p class="nota" id="graf-nota"></p>
       </section>
     </div>
@@ -1132,7 +1168,10 @@ dialog#descarga::backdrop{background:rgba(20,22,26,.45)}
       document.getElementById('vista-'+v).hidden = v !== vista;
       document.getElementById(VISTAS[v].tab).removeAttribute('aria-current');
     });
-    document.getElementById(existente ? 'tab-campanas' : VISTAS[vista].tab).setAttribute('aria-current', 'page');
+    var pestana = document.getElementById(existente ? 'tab-campanas' : VISTAS[vista].tab);
+    pestana.setAttribute('aria-current', 'page');
+    document.querySelectorAll('.lateral .grupo').forEach(function(g){ g.classList.toggle('activa', g.contains(pestana)); });
+    cerrarMenu();
     document.getElementById('titulo').textContent = existente ? 'Campaña' : VISTAS[vista].titulo;
     // Descargar es de los listados de abonados.
     document.getElementById('descargar').hidden = vista !== 'actual' && vista !== 'anterior';
@@ -1398,6 +1437,31 @@ dialog#descarga::backdrop{background:rgba(20,22,26,.45)}
       pintar();
     });
   });
+  // Cajón del móvil: se abre con ☰ y se cierra al elegir pestaña, al tocar
+  // el velo o con Escape. Al cerrarse, el foco vuelve al botón.
+  var MOVIL = window.matchMedia('(max-width: 768px)');
+  function menuAbierto(){ return document.querySelector('.cuerpo').classList.contains('menu-abierto'); }
+  function abrirMenu(){
+    document.querySelector('.cuerpo').classList.add('menu-abierto');
+    document.body.classList.add('sin-scroll');
+    document.getElementById('menu').setAttribute('aria-expanded', 'true');
+    var actual = document.querySelector('.lateral [aria-current="page"]');
+    setTimeout(function(){ (actual || document.querySelector('.lateral button')).focus(); }, 50);
+  }
+  function cerrarMenu(){
+    if (!menuAbierto()) return;
+    document.querySelector('.cuerpo').classList.remove('menu-abierto');
+    document.body.classList.remove('sin-scroll');
+    var b = document.getElementById('menu');
+    b.setAttribute('aria-expanded', 'false');
+    if (MOVIL.matches && document.getElementById('lateral').contains(document.activeElement)) b.focus();
+  }
+  document.getElementById('menu').addEventListener('click', function(){ menuAbierto() ? cerrarMenu() : abrirMenu(); });
+  document.getElementById('velo').addEventListener('click', cerrarMenu);
+  document.addEventListener('keydown', function(e){ if (e.key === 'Escape' && menuAbierto()) cerrarMenu(); });
+  // Si la ventana pasa a escritorio con el cajón abierto, se cierra.
+  if (MOVIL.addEventListener) MOVIL.addEventListener('change', function(){ if (!MOVIL.matches) cerrarMenu(); });
+
   document.getElementById('salir').addEventListener('click', function(){
     location.href = '/cdn-cgi/access/logout';
   });
@@ -1425,7 +1489,7 @@ ${CARTEL_JS}
     var q = document.getElementById('quien');
     q.textContent = CORREO;
     q.title = CORREO;
-    q.hidden = false;
+    document.getElementById('avatar').textContent = CORREO.charAt(0);
   }
 
   abrirPanel();
