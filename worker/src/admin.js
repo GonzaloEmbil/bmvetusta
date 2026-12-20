@@ -50,6 +50,9 @@ button:hover{background:var(--bg2)}
 button.pri{background:var(--t);color:#fff;border-color:var(--t)}
 button.pri:hover{background:#000}
 button:disabled{opacity:.5;cursor:default}
+/* Foco visible con teclado en todo el panel (con ratón no aparece). */
+:where(button,a,input,select,textarea,summary,tr[tabindex]):focus-visible{outline:2px solid var(--t);outline-offset:2px}
+.boton-archivo:focus-within{outline:2px solid var(--t);outline-offset:2px}
 main{padding:22px}
 /* Acceso */
 .msg{font-size:.9rem;margin-top:12px;min-height:20px}
@@ -148,7 +151,18 @@ main{padding:22px}
    dejara de leerse se permite arrastrarla. */
 .tabla-wrap{overflow-x:auto;border:1px solid var(--l);border-radius:12px}
 table{border-collapse:collapse;width:100%;font-size:.88rem}
-th,td{padding:10px 12px;text-align:left;border-bottom:1px solid var(--l);white-space:nowrap;vertical-align:top}
+th,td{padding:10px 11px;text-align:left;border-bottom:1px solid var(--l);white-space:nowrap;vertical-align:top}
+/* Celdas agrupadas de los abonados: en el escritorio, DNI bajo el nombre,
+   forma de pago bajo la modalidad y correo bajo el móvil; en el móvil, cada
+   dato en su línea de la ficha. */
+@media (min-width:769px){ .tabla-wrap .solo-movil{display:none} }
+@media (max-width:768px){ .tabla-wrap .solo-ancho{display:none} }
+/* Fila bajo el ratón: se oscurece un poco sobre su propio color. */
+tbody tr:hover>td{background-image:linear-gradient(rgba(20,22,26,.035),rgba(20,22,26,.035))}
+/* Enlaces dentro de las tablas: sin el subrayado fuerte, que en las columnas
+   de contacto lo llenaba todo. */
+td a{color:inherit;text-decoration:underline;text-decoration-color:var(--l2);text-underline-offset:3px}
+td a:hover{text-decoration-color:currentColor}
 th{background:var(--bg2);font-size:.7rem;letter-spacing:1px;text-transform:uppercase;color:var(--t3);position:sticky;top:0}
 tbody tr:last-child td{border-bottom:none}
 tbody tr.pagado{background:#f2fbf5}
@@ -176,10 +190,18 @@ th[title]{cursor:help;text-decoration:underline dotted 1px;text-underline-offset
 /* Dinero a la izquierda y buscador a la derecha, alineados por abajo para que
    el borde inferior del campo case con el de las tarjetas. El margen
    automático es lo que lo empuja al extremo derecho. */
-.fila-mods{display:flex;gap:16px;align-items:flex-end;flex-wrap:wrap}
+.fila-mods{display:flex;gap:12px 16px;align-items:center;flex-wrap:wrap}
 .filtros{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-left:auto}
 /* Descargar va junto a la búsqueda: baja lo que se ve con ella y el filtro. */
 .filtros .descargar{display:inline-flex;align-items:center;gap:7px}
+/* Misma barra en todas las páginas con tabla: búsqueda y filtros a la
+   izquierda; el recuento y la acción principal, a la derecha. */
+.filtros.izq{margin-left:0}
+.filtros input,.filtros select,.filtros button{height:42px}
+.filtros.con-descarga{flex:1 1 auto;margin-left:0}
+.filtros.con-descarga .descargar{margin-left:auto}
+.cuenta-tabla{margin-left:auto;align-self:center;font-size:.85rem;color:var(--t3);white-space:nowrap}
+.cuenta-tabla+.pri{margin-left:0}
 
 /* ── Móvil ────────────────────────────────────────────────────────────────
    Dieciséis columnas no caben en un teléfono por mucho que se encojan, así
@@ -258,6 +280,8 @@ th[title]{cursor:help;text-decoration:underline dotted 1px;text-underline-offset
   .vinc-tactil{display:block;font-size:.82rem;color:var(--t2);padding-top:4px}
 }
 .filtros input{padding:9px 12px;border:1.5px solid var(--l2);border-radius:9px;font:inherit;min-width:220px}
+.filtros input[type=search]{width:290px;padding-left:36px;background:var(--bg) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 24 24' fill='none' stroke='%237b828b' stroke-width='2.2' stroke-linecap='round'%3E%3Ccircle cx='11' cy='11' r='7'/%3E%3Cpath d='m20 20-3.5-3.5'/%3E%3C/svg%3E") no-repeat 12px center}
+.filtros input:focus,.filtros select:focus{outline:none;border-color:var(--t);box-shadow:0 0 0 3px rgba(20,22,26,.12)}
 /* Barra lateral: una entrada por sección del área privada y, colgando de
    cada una, sus subpestañas. Ocupa todo el alto y se queda quieta al bajar
    por la tabla, que es larga. La navegación tiene su propio scroll para que
@@ -332,7 +356,6 @@ td.tel{white-space:normal;min-width:150px}
 /* Un correo largo no tiene por dónde partirse y ensancharía la ficha en el móvil. */
 #vista-posibles .lineas a{overflow-wrap:anywhere}
 td .sector{display:block;font-size:.8rem;font-weight:400;color:var(--t3);white-space:normal}
-.barra-posibles{display:flex;justify-content:flex-end;margin-top:10px}
 dialog#posible{border:0;border-radius:16px;padding:0;width:min(94vw,760px);max-height:92vh;color:var(--t);box-shadow:0 24px 64px rgba(0,0,0,.28)}
 dialog#posible::backdrop{background:rgba(20,22,26,.45)}
 #posible .caja{padding:24px}
@@ -450,7 +473,7 @@ dialog#club-dlg::backdrop{background:rgba(20,22,26,.45)}
 @media (max-width:768px){
 }
 /* Campañas */
-.barra-campanas{display:flex;justify-content:flex-end;margin-bottom:16px}
+.barra-campanas{display:flex;justify-content:flex-end;align-items:center;gap:16px;margin-bottom:16px}
 .fila-campana{cursor:pointer}
 .fila-campana:hover td{background:var(--bg2)}
 .chip.prog{background:#fff8d6;border-color:#eadb85;color:#6b5a00}
@@ -476,6 +499,10 @@ dialog#club-dlg::backdrop{background:rgba(20,22,26,.45)}
 .herramientas button{padding:5px 11px;font-size:.85rem}
 .fila2{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.6fr);gap:8px}
 .acciones{display:flex;flex-wrap:wrap;gap:8px}
+/* En el editor de campañas, los botones se quedan pegados al pie de la
+   pantalla: el texto es largo y antes había que bajar para guardar. */
+#vista-editor .acciones{position:sticky;bottom:0;z-index:2;background:var(--bg);padding:12px 0;margin-bottom:-12px;border-top:1px solid var(--l)}
+#vista-editor .acciones button{padding:9px 12px;font-size:.88rem}
 .programar{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-top:12px}
 .programar input{width:auto}
 .nota{font-size:.8rem;color:var(--t3)}
@@ -631,7 +658,7 @@ dialog#descarga::backdrop{background:rgba(20,22,26,.45)}
           <button data-filtro-pago="todos" class="on">Todos</button><button data-filtro-pago="si">Han pagado</button><button data-filtro-pago="no">No han pagado</button>
         </div>
         <div class="filtros con-descarga">
-          <input type="search" id="buscar" placeholder="Buscar por nombre, DNI, correo…">
+          <input type="search" id="buscar" placeholder="Buscar nombre, DNI, correo…">
           <button class="descargar"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v12M7 10l5 5 5-5M5 21h14"/></svg>Descargar</button>
         </div>
       </div>
@@ -639,8 +666,8 @@ dialog#descarga::backdrop{background:rgba(20,22,26,.45)}
     <div class="tabla-wrap"><table>
       <thead><tr>
         <th>Nº socio</th><th>Pagado</th><th>Nombre</th><th>Vínculo</th><th>Alta</th>
-        <th>Modalidad</th><th>Pago</th><th>Importe</th><th>DNI/NIE</th><th>Nacimiento</th>
-        <th>Móvil</th><th>Correo</th><th>Localidad</th><th>Imagen</th><th>Comunic.</th><th title="Madre, padre o tutor/a legal. El formulario sólo lo pide cuando quien titula el abono es menor de edad.">Tutor/a legal</th>
+        <th>Modalidad</th><th class="solo-movil">Pago</th><th>Importe</th><th class="solo-movil">DNI/NIE</th><th class="solo-movil">Nacimiento</th>
+        <th>Contacto</th><th class="solo-movil">Correo</th><th>Localidad</th><th>Imagen</th><th>Comunic.</th><th title="Madre, padre o tutor/a legal. El formulario sólo lo pide cuando quien titula el abono es menor de edad.">Tutor/a legal</th>
       </tr></thead>
       <tbody id="cuerpo"></tbody>
     </table></div>
@@ -675,7 +702,7 @@ dialog#descarga::backdrop{background:rgba(20,22,26,.45)}
           <button data-filtro="todos" class="on">Todos</button><button data-filtro="si">Han renovado</button><button data-filtro="no">No han renovado</button>
         </div>
         <div class="filtros con-descarga">
-          <input type="search" id="buscar-anterior" placeholder="Buscar por nombre, DNI, correo…">
+          <input type="search" id="buscar-anterior" placeholder="Buscar nombre, DNI, correo…">
           <button class="descargar"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v12M7 10l5 5 5-5M5 21h14"/></svg>Descargar</button>
         </div>
       </div>
@@ -683,8 +710,8 @@ dialog#descarga::backdrop{background:rgba(20,22,26,.45)}
     <div class="tabla-wrap"><table>
       <thead><tr>
         <th title="Número de socio que tenía en Cluber">Nº socio</th><th>Pagado</th><th>Nombre</th><th>Vínculo</th><th>Alta</th>
-        <th>Modalidad</th><th>Pago</th><th>Importe</th><th>DNI/NIE</th><th>Nacimiento</th>
-        <th>Móvil</th><th>Correo</th><th>Localidad</th><th>Imagen</th><th>Comunic.</th><th>Tutor/a legal</th>
+        <th>Modalidad</th><th class="solo-movil">Pago</th><th>Importe</th><th class="solo-movil">DNI/NIE</th><th class="solo-movil">Nacimiento</th>
+        <th>Contacto</th><th class="solo-movil">Correo</th><th>Localidad</th><th>Imagen</th><th>Comunic.</th><th>Tutor/a legal</th>
       </tr></thead>
       <tbody id="cuerpo-anterior"></tbody>
     </table></div>
@@ -709,13 +736,11 @@ dialog#descarga::backdrop{background:rgba(20,22,26,.45)}
   <section id="vista-posibles" aria-label="Candidatos" hidden>
     <div class="resumen">
       <div class="fila-mods">
-        <div class="filtros">
-          <input type="search" id="buscar-posibles" placeholder="Buscar empresa, sector…">
+        <div class="filtros izq">
+          <input type="search" id="buscar-posibles" placeholder="Buscar empresa, sector, zona…">
         </div>
+        <span class="cuenta-tabla" id="posibles-cuenta"></span>
         <button class="pri" id="nuevo-posible">Añadir</button>
-      </div>
-      <div class="barra-posibles">
-        <span class="nota" id="posibles-cuenta"></span>
       </div>
     </div>
     <div class="tabla-wrap"><table>
@@ -730,8 +755,8 @@ dialog#descarga::backdrop{background:rgba(20,22,26,.45)}
   <section id="vista-clubes" aria-label="Clubes para el Torneo" hidden>
     <div class="resumen">
       <div class="fila-mods">
-        <div class="filtros">
-          <input type="search" id="buscar-clubes" placeholder="Buscar club, provincia, equipo, correo…">
+        <div class="filtros izq">
+          <input type="search" id="buscar-clubes" placeholder="Buscar club, provincia, correo…">
           <select id="clubes-fed" aria-label="Federación"><option value="">Todas las federaciones</option></select>
           <select id="clubes-estado" aria-label="Estado">
             <option value="todos">Todos los estados</option>
@@ -747,9 +772,7 @@ dialog#descarga::backdrop{background:rgba(20,22,26,.45)}
             <option value="no">Sin correo</option>
           </select>
         </div>
-      </div>
-      <div class="barra-posibles">
-        <span class="nota" id="clubes-cuenta"></span>
+        <span class="cuenta-tabla" id="clubes-cuenta"></span>
       </div>
     </div>
     <div class="tabla-wrap"><table>
@@ -1141,16 +1164,16 @@ dialog#descarga::backdrop{background:rgba(20,22,26,.45)}
       return '<tr class="'+(s.pagado?'pagado ':'')+(asociado?'asoc':'')+'">'+
         '<td class="num" data-k="Nº socio">'+(s.numero ? esc(s.numero) : '<span class="vacio">—</span>')+'</td>'+
         '<td data-k="Pagado"><span class="chip '+(s.pagado?'si':'no')+'"'+(s.fecha_pago ? ' title="Pagado el '+fechaSuelta(s.fecha_pago)+'"' : '')+'>'+(s.pagado?'Sí':'No')+'</span></td>'+
-        '<td class="nom" data-k="Nombre">'+esc(s.nombre)+'</td>'+
+        '<td class="nom" data-k="Nombre">'+esc(s.nombre)+segunda([s.dni ? esc(s.dni) : ''])+'</td>'+
         '<td data-k="Vínculo">'+vinculo+'</td>'+
         '<td data-k="Alta">'+(s.alta ? fechaSuelta(s.alta) : '<span class="vacio">—</span>')+'</td>'+
-        '<td data-k="Modalidad">'+dato(s.modalidad)+'</td>'+
-        '<td data-k="Pago">'+dato(s.pago)+'</td>'+
+        '<td data-k="Modalidad">'+dato(s.modalidad)+segunda([s.pago ? esc(s.pago) : ''])+'</td>'+
+        '<td class="solo-movil" data-k="Pago">'+dato(s.pago)+'</td>'+
         '<td data-k="Importe">'+(s.importe ? esc(s.importe)+' €' : '<span class="vacio">—</span>')+'</td>'+
-        '<td data-k="DNI/NIE">'+dato(s.dni)+'</td>'+
-        '<td data-k="Nacimiento"><span class="vacio">—</span></td>'+
-        '<td data-k="Móvil">'+dato(s.telefono)+'</td>'+
-        '<td data-k="Correo">'+dato(s.email)+'</td>'+
+        '<td class="solo-movil" data-k="DNI/NIE">'+dato(s.dni)+'</td>'+
+        '<td class="solo-movil" data-k="Nacimiento"><span class="vacio">—</span></td>'+
+        '<td data-k="Móvil">'+dato(s.telefono)+segunda([s.email ? esc(s.email) : ''])+'</td>'+
+        '<td class="solo-movil" data-k="Correo">'+dato(s.email)+'</td>'+
         '<td data-k="Localidad">'+dato(s.localidad)+'</td>'+
         '<td data-k="Imagen">'+dato(s.imagen)+'</td>'+
         '<td data-k="Comunic.">'+dato(s.comunicaciones)+'</td>'+
@@ -1296,16 +1319,16 @@ dialog#descarga::backdrop{background:rgba(20,22,26,.45)}
       return '<tr class="'+(gratis?'gratis ':a.pagado?'pagado ':'')+(asociado?'asoc':'')+'">'+
         '<td class="num" data-k="Nº socio">'+a.id+'</td>'+
         '<td data-k="Pagado">'+celdaPago+'</td>'+
-        '<td class="nom" data-k="Nombre">'+esc(a.nombre)+'</td>'+
+        '<td class="nom" data-k="Nombre">'+esc(a.nombre)+segunda([esc(a.dni), fechaSuelta(a.nacimiento)])+'</td>'+
         '<td data-k="Vínculo">'+vinculo+'</td>'+
         '<td data-k="Alta">'+fecha(a.creado)+'</td>'+
-        '<td data-k="Modalidad">'+esc(a.modalidad)+'</td>'+
-        '<td data-k="Pago">'+dato(a.pago)+'</td>'+
+        '<td data-k="Modalidad">'+esc(a.modalidad)+segunda([a.pago ? esc(a.pago) : ''])+'</td>'+
+        '<td class="solo-movil" data-k="Pago">'+dato(a.pago)+'</td>'+
         '<td data-k="Importe">'+(a.importe ? esc(a.importe)+' €' : '<span class="vacio">—</span>')+'</td>'+
-        '<td data-k="DNI/NIE">'+esc(a.dni)+'</td>'+
-        '<td data-k="Nacimiento">'+fechaSuelta(a.nacimiento)+'</td>'+
-        '<td data-k="Móvil">'+dato(a.telefono)+'</td>'+
-        '<td data-k="Correo">'+dato(a.email)+'</td>'+
+        '<td class="solo-movil" data-k="DNI/NIE">'+esc(a.dni)+'</td>'+
+        '<td class="solo-movil" data-k="Nacimiento">'+fechaSuelta(a.nacimiento)+'</td>'+
+        '<td data-k="Móvil">'+dato(a.telefono)+segunda([a.email ? esc(a.email) : ''])+'</td>'+
+        '<td class="solo-movil" data-k="Correo">'+dato(a.email)+'</td>'+
         '<td data-k="Localidad">'+esc(a.localidad)+'</td>'+
         '<td data-k="Imagen">'+esc(a.imagen)+'</td>'+
         '<td data-k="Comunic.">'+esc(a.comunicaciones)+'</td>'+
@@ -1323,6 +1346,13 @@ dialog#descarga::backdrop{background:rgba(20,22,26,.45)}
   // Sólo el titular facilita móvil y correo, así que las filas de las personas
   // incluidas en su abono los tienen vacíos a propósito.
   function dato(v){ return v ? esc(v) : '<span class="vacio">—</span>'; }
+
+  // Segunda línea, en gris, de una celda agrupada. Sólo en pantalla ancha:
+  // en el móvil cada dato tiene ya su propia línea en la ficha.
+  function segunda(trozos){
+    var t = trozos.filter(Boolean).join(' · ');
+    return t ? '<span class="sector solo-ancho">'+t+'</span>' : '';
+  }
 
   // «Compromisos»: abonos sin cargo (0 €) que el club registra a mano.
   var MODALIDADES = ['Sub 18', 'Adulto', 'Matrimonio', 'Familiar', 'Compromisos'];
