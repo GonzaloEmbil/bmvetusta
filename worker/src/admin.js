@@ -723,14 +723,14 @@ dialog#descarga::backdrop{background:rgba(20,22,26,.45)}
   <section id="vista-inicio" aria-label="Inicio">
     <div class="inicio-grid">
       <section class="ini-tarjeta" id="ini-jugadores" aria-labelledby="ini-jugadores-t">
-        <h2 id="ini-jugadores-t">Jugadores</h2>
+        <h2 id="ini-jugadores-t">Jugadores federados</h2>
         <div class="ini-cifra"><b class="cifra-grande">—</b><span class="delta"></span></div>
-        <svg class="ini-graf" role="img" aria-label="Jugadores por temporada"></svg>
+        <svg class="ini-graf" role="img" aria-label="Jugadores federados por temporada"></svg>
       </section>
       <section class="ini-tarjeta" id="ini-equipos" aria-labelledby="ini-equipos-t">
-        <h2 id="ini-equipos-t">Equipos</h2>
+        <h2 id="ini-equipos-t">Equipos federados</h2>
         <div class="ini-cifra"><b class="cifra-grande">—</b><span class="delta"></span></div>
-        <svg class="ini-graf" role="img" aria-label="Equipos por temporada"></svg>
+        <svg class="ini-graf" role="img" aria-label="Equipos federados por temporada"></svg>
       </section>
       <section class="ini-tarjeta" id="ini-abonados" aria-labelledby="ini-abonados-t">
         <h2 id="ini-abonados-t">Abonados</h2>

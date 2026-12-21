@@ -136,8 +136,8 @@ export const INICIO_JS = String.raw`
 
   function pintarInicio(){
     var s = seriesInicio();
-    tarjetaInicio('ini-jugadores', s.jugadores, 'jugadores');
-    tarjetaInicio('ini-equipos', s.equipos, 'equipos');
+    tarjetaInicio('ini-jugadores', s.jugadores, 'jugadores federados');
+    tarjetaInicio('ini-equipos', s.equipos, 'equipos federados');
     tarjetaInicio('ini-abonados', s.abonados, 'abonados');
     tarjetaInicio('ini-ingresos', s.ingresos, '€');
   }
