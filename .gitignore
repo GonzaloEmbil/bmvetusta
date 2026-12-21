@@ -30,3 +30,9 @@ abonados*.csv
 # publicarlo (y si va oculto o enlazado). Para subirlo, quitar esta línea
 # y añadir la carpeta con git add.
 juego/
+
+# Archivos privados del panel (el dossier de patrocinio): suben a Cloudflare
+# con el despliegue del Worker, no a GitHub. Sólo se guarda el .assetsignore,
+# para que la carpeta exista al clonar.
+worker/privado/*
+!worker/privado/.assetsignore

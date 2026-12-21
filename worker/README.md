@@ -226,6 +226,36 @@ rm /tmp/jugadores.sql
 Cada carga sustituye la tabla entera. El script se niega a escribir el SQL
 dentro del repositorio.
 
+### Dossier de patrocinio
+
+En **Patrocinadores** (temporada 2026/2027) hay dos botones, **Ver dossier**
+y **Descargar**, con la fecha y el tamaño del PDF que está subido. El dossier
+lo entrega el propio panel (`/admin/dossier`, en `src/dossier.js`), detrás de
+Cloudflare Access: **no está en el repositorio** ni en la web pública.
+
+Para subir un dossier nuevo (sustituye al anterior):
+
+```bash
+node worker/scripts/dossier.mjs ~/Downloads/Dossier_Patrocinadores.pdf
+npx wrangler deploy --config worker/wrangler.toml
+```
+
+El script deja el PDF en `worker/privado/`, una carpeta que git ignora, y
+viaja a Cloudflare con el despliegue como recurso del Worker (`[assets]` en
+`wrangler.toml`). Dos cosas que conviene saber:
+
+- **Va en trozos.** Cloudflare no admite recursos de más de 25 MiB, así que el
+  script parte el PDF en trozos de 20 MiB y escribe un índice
+  (`dossier.json`); el Worker los sirve uno detrás de otro. El nombre con el
+  que se descarga es el del archivo que se le pasa al script.
+- **`run_worker_first = true` no se quita.** Sin esa línea, Cloudflare
+  serviría lo que hay en `worker/privado/` directamente en cualquiera de las
+  rutas del Worker, sin pasar por Access.
+
+Si se despliega desde un ordenador que no tiene el PDF en `worker/privado/`
+(un clon recién hecho), el panel se queda sin dossier y los botones no salen:
+hay que volver a pasar el script antes de desplegar.
+
 ## Consultar las altas
 
 Todas, en CSV: con la sesión del panel abierta, se descargan desde el

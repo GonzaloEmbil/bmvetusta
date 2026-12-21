@@ -23,6 +23,7 @@ import { rutasCampanas, rutasPublicas, campanasProgramadas } from './campanas.js
 import { rutasProspectos } from './prospectos.js';
 import { rutasClubes } from './clubes.js';
 import { rutasJugadores } from './jugadores.js';
+import { rutasDossier } from './dossier.js';
 import { rutasResultados } from './resultados.js';
 import { rutasApi, rutasSenior } from './api.js';
 import { validarTorneo, correoTorneo } from './torneo.js';
@@ -457,6 +458,8 @@ export default {
       if (clubes) return clubes;
       const jugadores = await rutasJugadores(request, env, url);
       if (jugadores) return jugadores;
+      const dossier = await rutasDossier(request, env, ctx, url);
+      if (dossier) return dossier;
       const resultados = await rutasResultados(request, env, url);
       if (resultados) return resultados;
       const senior = await rutasSenior(request, env, ctx, url);

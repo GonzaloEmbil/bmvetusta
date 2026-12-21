@@ -210,6 +210,17 @@ th[title]{cursor:help;text-decoration:underline dotted 1px;text-underline-offset
 .filtros.con-descarga{flex:1 1 auto;margin-left:0}
 .filtros.con-descarga .descargar{margin-left:auto}
 .cuenta-tabla{margin-left:auto;align-self:center;font-size:.85rem;color:var(--t3);white-space:nowrap}
+/* Enlaces con aspecto de botón (el dossier se abre o se descarga: son
+   enlaces de verdad, no botones con guion). */
+a.boton{display:inline-flex;align-items:center;gap:7px;height:42px;padding:0 15px;border-radius:9px;border:1.5px solid var(--l2);background:var(--bg);color:var(--t);font-weight:600;text-decoration:none;white-space:nowrap}
+a.boton:hover{background:var(--bg2)}
+a.boton.pri{background:var(--marino);color:#fff;border-color:var(--marino)}
+a.boton.pri:hover{background:var(--marino2);border-color:var(--marino2)}
+.dossier-info{font-size:.85rem;color:var(--t3);white-space:nowrap;margin-right:4px}
+@media (max-width:768px){
+  .filtros.dossier a.boton{flex:1 1 0;justify-content:center}
+  .dossier-info{width:100%;margin:0}
+}
 .cuenta-tabla+.pri{margin-left:0}
 
 /* ── Móvil ────────────────────────────────────────────────────────────────
@@ -832,6 +843,13 @@ dialog#descarga::backdrop{background:rgba(20,22,26,.45)}
             <option value="patro2526">Temporada 2025/2026</option>
           </select>
         </div>
+        <!-- Dossier de patrocinio: lo sirve el propio panel (/admin/dossier),
+             no la web pública. Sólo se enseña si hay uno subido. -->
+        <div class="filtros dossier" id="dossier-caja" hidden>
+          <span class="dossier-info" id="dossier-info"></span>
+          <a class="boton" href="/admin/dossier" target="_blank" rel="noopener"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M14 3v5h5M9 13h6M9 17h6"/></svg>Ver dossier</a>
+          <a class="boton pri" href="/admin/dossier?descargar=1"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v12M7 10l5 5 5-5M5 21h14"/></svg>Descargar</a>
+        </div>
       </div>
     </div>
     <div class="tabla-wrap"><table>
@@ -1238,7 +1256,7 @@ dialog#descarga::backdrop{background:rgba(20,22,26,.45)}
       pintar();
       return true;
     }).catch(function(){ m.className='msg bad'; m.textContent='No se han podido cargar los datos.'; return false; });
-    return Promise.all([actual, cargarAnteriores(), cargarPatrocinadores(),
+    return Promise.all([actual, cargarAnteriores(), cargarPatrocinadores(), cargarDossier(),
       cargarCampanas(), cargarProspectos(), cargarClubes(), cargarJugadores(),
       resultadosCargados && !document.getElementById('vista-resultados').hidden ? cargarResultados() : true])
       // El inicio se dibuja cuando ha llegado todo lo que cuenta.
@@ -1268,6 +1286,19 @@ dialog#descarga::backdrop{background:rgba(20,22,26,.45)}
       Object.keys(TEMPORADA_PATRO).forEach(pintarPatrocinadores);
       return true;
     }).catch(function(){ m.className='msg bad'; m.textContent='No se han podido cargar los patrocinadores.'; return false; });
+  }
+
+  // Dossier de patrocinio. Si no hay ninguno subido (o la consulta falla), los
+  // botones no salen; no es un error de carga del panel.
+  function cargarDossier(){
+    var caja = document.getElementById('dossier-caja');
+    return api('/admin/dossier/info').then(function(r){ return r.json(); }).then(function(j){
+      var d = j.dossier;
+      caja.hidden = !d;
+      if (d) document.getElementById('dossier-info').textContent =
+        'Dossier del ' + fecha(d.fecha) + ' · ' + (d.bytes / 1048576).toFixed(1).replace('.', ',') + ' MB';
+      return true;
+    }).catch(function(){ caja.hidden = true; return true; });
   }
 
   function pintarPatrocinadores(vista){
