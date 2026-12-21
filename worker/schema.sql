@@ -78,6 +78,8 @@ CREATE INDEX IF NOT EXISTS socios_anteriores_temporada ON socios_anteriores (tem
 -- Patrocinadores e instituciones de cada temporada, para el área privada.
 -- La 2025/2026 se cargó con los de la página pública de patrocinadores (sin
 -- las instituciones) y los contactos públicos de cada empresa.
+-- La 2026/2027 se cargó el 21/12/2026 copiando esas filas con los enlaces de
+-- la página pública de entonces y añadiendo el colaborador nuevo.
 CREATE TABLE IF NOT EXISTS patrocinadores (
   id         INTEGER PRIMARY KEY AUTOINCREMENT,
   temporada  TEXT    NOT NULL,                 -- '2025/2026'
