@@ -168,7 +168,7 @@ no se guarda en la base de datos.
 
 ### Clubes a los que invitar
 
-El panel tiene la pestaña **Torneo › Clubes** (`src/clubes.js` y
+El panel tiene la sección **Torneo** (`src/clubes.js` y
 `src/clubes-panel.js`), con los clubes a los que invitar: su federación, su
 provincia, su contacto, sus equipos y en qué punto está cada invitación.
 Desde el panel sólo se cambian el **estado** (sin contactar, contactado,
@@ -205,7 +205,7 @@ sale) y los abonados, de las dos temporadas que hay en D1. Los abonados de
 
 ### Jugadores
 
-La pestaña **Jugadores › Plantillas** (`src/jugadores.js` y
+La sección **Jugadores** (`src/jugadores.js` y
 `src/jugadores-panel.js`) muestra los jugadores de los equipos del club,
 temporada a temporada o todas juntas (un jugador por fila, con los números
 sumados). Al pulsar un jugador se abre su ficha: foto, nacimiento, equipos y

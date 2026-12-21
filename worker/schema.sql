@@ -114,7 +114,7 @@ CREATE TABLE IF NOT EXISTS prospectos (
   actualizado_por TEXT NOT NULL DEFAULT ''
 );
 
--- Clubes a los que invitar al Torneo (pestaña «Torneo › Clubes»). Salen de la
+-- Clubes a los que invitar al Torneo (sección «Torneo»). Salen de la
 -- API abierta de la RFEBM (equipos, provincia, teléfono), de las webs de los
 -- clubes y de la base de datos antigua del club. Muchos correos y teléfonos
 -- son de personas: nunca se usan en Campañas y el contacto es uno a uno.
@@ -138,7 +138,7 @@ CREATE TABLE IF NOT EXISTS clubes_torneo (
 );
 
 -- Jugadores de los equipos del club, una fila por jugador y temporada
--- (pestaña «Jugadores › Plantillas»). Salen de la API abierta de la RFEBM
+-- (sección «Jugadores»). Salen de la API abierta de la RFEBM
 -- (plantilla de cada equipo y ficha de cada jugador). La mayoría son menores:
 -- los datos no están en el repositorio y sólo se ven tras Access. Se carga con
 -- scripts/importar-jugadores.py, que sustituye la tabla entera (el panel no

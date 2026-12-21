@@ -308,7 +308,7 @@ th[title]{cursor:help;text-decoration:underline dotted 1px;text-underline-offset
 .lateral .seccion svg{flex:0 0 auto;color:var(--t3)}
 .lateral .grupo.activa .seccion{color:var(--marino)}
 .lateral .grupo.activa .seccion svg{color:var(--marino)}
-/* Una sección sin subpestañas (Abonados) es ella misma la pestaña. */
+/* Una sección sin subpestañas (Jugadores, Abonados, Torneo) es ella misma la pestaña. */
 .lateral .seccion[aria-current="page"]{background:var(--bg);box-shadow:0 0 0 1px var(--l),0 1px 2px rgba(20,22,26,.06)}
 .lateral .grupo+.grupo{margin-top:10px}
 /* Las subpestañas cuelgan de una guía vertical; la abierta, en blanco con un
@@ -624,13 +624,10 @@ dialog#descarga::backdrop{background:rgba(20,22,26,.45)}
     <nav aria-label="Secciones">
       <!-- Sólo tras Access: la mayoría de los jugadores son menores. -->
       <div class="grupo">
-      <button class="seccion" data-ir="jugadores">
+      <button class="seccion" id="tab-jugadores" data-ir="jugadores" aria-controls="vista-jugadores">
         <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20.4 6.6 16 3a4 4 0 0 1-8 0L3.6 6.6a1 1 0 0 0-.2 1.3l1.6 2.6a1 1 0 0 0 1.3.4L8 10v10a1 1 0 0 0 1 1h6a1 1 0 0 0 1-1V10l1.7.9a1 1 0 0 0 1.3-.4l1.6-2.6a1 1 0 0 0-.2-1.3z"/></svg>
         Jugadores
       </button>
-      <div class="subs">
-        <button class="sub" id="tab-jugadores" data-vista="jugadores" aria-controls="vista-jugadores">Plantillas</button>
-      </div>
       </div>
       <div class="grupo">
       <button class="seccion" id="tab-abonados" data-ir="actual" aria-controls="vista-actual">
@@ -660,13 +657,10 @@ dialog#descarga::backdrop{background:rgba(20,22,26,.45)}
       </div>
       <!-- Sólo tras Access, como Campañas. -->
       <div class="grupo">
-      <button class="seccion" data-ir="clubes">
+      <button class="seccion" id="tab-clubes" data-ir="clubes" aria-controls="vista-clubes">
         <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 21h8M12 17v4M7 4h10v5a5 5 0 0 1-10 0V4z"/><path d="M17 5h3v2a3 3 0 0 1-3 3M7 5H4v2a3 3 0 0 0 3 3"/></svg>
         Torneo
       </button>
-      <div class="subs">
-        <button class="sub" id="tab-clubes" data-vista="clubes" aria-controls="vista-clubes">Clubes</button>
-      </div>
       </div>
       <div class="grupo" id="sec-resultados">
       <button class="seccion" data-ir="resultados">
