@@ -78,6 +78,11 @@ AVISO_DE = "socios@balonmanovetusta.com"
 # Remitente de las campañas del área privada. Otro buzón que el de las altas
 # para que la publicidad no se mezcle con las confirmaciones.
 CAMPANAS_DE = "Balonmano Vetusta <hola@balonmanovetusta.com>"
+# Correos de campaña que pueden salir en 24 horas. El plan gratuito de Resend
+# admite 100 al día entre campañas y confirmaciones de alta: con 90, quedan
+# 10 para las altas. Lo que no cabe sale al día siguiente. Si se cambia de
+# plan en Resend, se sube aquí.
+CAMPANAS_AL_DIA = "90"
 
 # ── Cloudflare Access ──
 # Emisores aceptados para los testigos de la zona privada. Van dos porque el

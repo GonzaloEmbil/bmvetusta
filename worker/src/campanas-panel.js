@@ -18,7 +18,7 @@ export const CAMPANAS_JS = String.raw`
   var ESTADOS = {
     borrador:   { chip: 'borr', texto: 'Borrador' },
     programada: { chip: 'prog', texto: 'Programada' },
-    enviando:   { chip: 'prog', texto: 'Enviando…' },  // con adjunto, por tandas
+    enviando:   { chip: 'prog', texto: 'Enviando…' },  // en la cola, por tandas
     enviada:    { chip: 'si',   texto: 'Enviada' },
     error:      { chip: 'no',   texto: 'Error' }
   };
@@ -115,6 +115,19 @@ export const CAMPANAS_JS = String.raw`
     return Object.keys(vistas).length;
   }
 
+  // Cuándo saldrá una campaña de n correos. Todas van por tandas (20 cada 5
+  // minutos) y las campañas gastan como mucho porDia correos al día, para
+  // que el resto del cupo de Resend quede para las confirmaciones de alta.
+  function ritmo(n){
+    var i = infoCampanas || {}, porDia = i.porDia || 90, tanda = i.porTanda || 20;
+    var hoy = Math.min(n, i.quedanHoy == null ? porDia : i.quedanHoy);
+    if (n <= tanda && hoy === n) return '';
+    if (hoy === n) return 'Saldrá en tandas de ' + tanda + ' cada 5 minutos: tardará unos ' + Math.ceil(n / tanda) * 5 + ' minutos.';
+    var dias = Math.ceil((n - hoy) / porDia);
+    return (hoy ? 'Hoy salen ' + hoy + ' y el resto' : 'Hoy ya no queda cupo: sale') + ' en ' + dias + (dias === 1 ? ' día más' : ' días más') +
+      ', porque las campañas gastan como mucho ' + porDia + ' correos al día y dejan el resto para las altas. Sale sola, aunque cierres el panel.';
+  }
+
   function pintarTotal(){
     var n = totalMarcado();
     // Las empresas y los clubes candidatos no han pedido recibir correos: se
@@ -131,7 +144,7 @@ export const CAMPANAS_JS = String.raw`
           ? 'Se enviará a ' + n + (n === 1 ? ' dirección' : ' direcciones') + '; ' + ajenos.join(' y ') +
             ', que no han pedido recibir correos del club.'
           : 'Se enviará a ' + n + (n === 1 ? ' persona' : ' personas') + ' que han aceptado recibir comunicaciones.') +
-        (n > 100 ? ' Supera los 100 correos diarios del plan gratuito de Resend.' : '')
+        (ritmo(n) ? ' ' + ritmo(n) : '')
       : 'Elige a quién se envía.';
   }
 
@@ -186,9 +199,8 @@ export const CAMPANAS_JS = String.raw`
 
     var aviso = '';
     if (est === 'programada') aviso = 'Programada para el ' + fechaHora(c.programada) + '. Para cambiar algo, cancela la programación.';
-    else if (est === 'enviando') aviso = c.adjunto_url
-      ? 'Enviando con adjunto, de uno en uno: van ' + (c.enviados || 0) + ' de ' + c.destinatarios + '. El resto sale en tandas cada 5 minutos, aunque cierres el panel.'
-      : 'Se está enviando ahora mismo.';
+    else if (est === 'enviando') aviso = 'Enviando: van ' + (c.enviados || 0) + ' de ' + c.destinatarios +
+      '. El resto sale solo, en tandas cada 5 minutos y como mucho ' + ((infoCampanas && infoCampanas.porDia) || 90) + ' al día, aunque cierres el panel.';
     else if (est === 'enviada') aviso = 'Enviada el ' + fechaHora(c.enviada) + ' a ' + c.enviados + ' de ' + c.destinatarios + ' personas.' +
       (c.fallidos ? ' Fallaron ' + c.fallidos + '.' : '');
     else if (est === 'error') aviso = 'No se pudo enviar' + (c.error ? ': ' + c.error : '.');
@@ -271,14 +283,12 @@ export const CAMPANAS_JS = String.raw`
   $('c-enviar').addEventListener('click', function(){
     var n = totalMarcado();
     if (!n) { mensaje('Elige a quién se envía.', true); return; }
-    var conAdjunto = !!editando.adjunto_url;
     if (!confirm('Se enviará a ' + n + (n === 1 ? ' persona' : ' personas') + '.' +
-      (conAdjunto && n > 20 ? ' Con adjunto los correos salen de uno en uno, unos 20 cada 5 minutos: tardará cerca de ' + Math.ceil(n / 20) * 5 + ' minutos.' : '') +
-      ' ¿Enviar ahora?')) return;
+      (ritmo(n) ? ' ' + ritmo(n) : '') + ' ¿Enviar ahora?')) return;
     var b = this; ocupado(b, true); mensaje('Enviando…');
     guardar().then(function(id){ return post('/admin/campanas/enviar', { id: id }); }).then(function(j){
       if (!j.ok && !j.enviados) throw new Error(j.error && j.error !== 'incompleta' && j.error !== 'no_editable' && j.error !== 'sin_configurar' ? 'No se pudo enviar: ' + j.error : explicar(j));
-      if (j.estado === 'enviando') return trasEnviar('Enviados ' + j.enviados + ' de ' + j.total + '. El resto sale en tandas cada 5 minutos; puedes cerrar el panel.' + (j.error ? ' Último aviso de Resend: ' + j.error : ''));
+      if (j.estado === 'enviando') return trasEnviar('Enviados ' + j.enviados + ' de ' + j.total + '. El resto sale solo, en tandas cada 5 minutos y como mucho ' + ((infoCampanas && infoCampanas.porDia) || 90) + ' al día; puedes cerrar el panel.' + (j.error ? ' Último aviso de Resend: ' + j.error : ''));
       return trasEnviar('Enviada a ' + j.enviados + ' de ' + j.total + ' personas.' + (j.fallidos ? ' Fallaron ' + j.fallidos + '.' : ''));
     }).catch(function(e){ mensaje(e.message, true); }).then(function(){ ocupado(b, false); });
   });
@@ -393,8 +403,7 @@ export const CAMPANAS_JS = String.raw`
     var ed = editable(), almacen = !!(infoCampanas && infoCampanas.imagenes);
     sel.disabled = !ed;
     $('c-adjunto-subir').disabled = !ed || !almacen;
-    $('c-adjunto-nota').textContent = url ? 'Con adjunto los correos salen de uno en uno: unos 20 cada 5 minutos.'
-      : (!almacen && ed ? 'Para subir archivos propios falta activar el almacén de archivos (R2); los de la web sí se pueden adjuntar.' : '');
+    $('c-adjunto-nota').textContent = !almacen && ed && !url ? 'Para subir archivos propios falta activar el almacén de archivos (R2); los de la web sí se pueden adjuntar.' : '';
     $('c-previa-adjunto').hidden = !url;
     $('c-previa-adjunto').textContent = url ? '📎 ' + (editando.adjunto_nombre || 'Adjunto') : '';
   }

@@ -55,8 +55,6 @@ const LISTAS = {
 const SIN_PERMISO = ['candidato', 'club'];
 const GRUPO = (l) => l.split('_')[0];
 
-// Resend acepta hasta 100 correos por llamada en su envío por lotes.
-const POR_LOTE = 100;
 
 const CAB = {
   'Content-Type': 'application/json; charset=utf-8',
@@ -450,82 +448,70 @@ async function enviarUno(env, correo, clave) {
   };
 }
 
-/**
- * Envía una campaña. Con `soloA`, es una prueba: un único correo a esa
- * dirección, con [PRUEBA] en el asunto y sin registrar nada. Las campañas
- * con adjunto no pasan por aquí salvo la prueba: van por tandas (ver tanda()).
- */
-async function enviar(env, c, soloA) {
-  const listas = JSON.parse(c.listas || '[]');
-  // La prueba lleva el nombre y el pie del primer destinatario, para ver cómo queda.
-  const primero = soloA ? await primerDestinatario(env, listas) : null;
-  const gente = soloA
-    ? [{ email: soloA, nombre: primero.nombre || '', motivo: primero.motivo }]
-    : await destinatarios(env, listas);
-  const resultado = { total: gente.length, enviados: 0, fallidos: 0, error: '' };
-  if (!gente.length) return resultado;
-
-  if (soloA && c.adjunto_url) {
-    const r = await enviarUno(env, await correoPara(env, c, gente[0], true));
-    return { ...resultado, enviados: r.ok ? 1 : 0, fallidos: r.ok ? 0 : 1, error: r.error };
-  }
-
-  for (let i = 0; i * POR_LOTE < gente.length; i++) {
-    const lote = gente.slice(i * POR_LOTE, (i + 1) * POR_LOTE);
-    const correos = await Promise.all(lote.map((p) => correoPara(env, c, p, !!soloA)));
-
-    const r = await fetch('https://api.resend.com/emails/batch', {
-      method: 'POST',
-      headers: {
-        Authorization: `Bearer ${env.RESEND_API_KEY}`,
-        'Content-Type': 'application/json',
-        // Si un reintento repite la llamada, Resend no vuelve a enviar el lote.
-        ...(soloA ? {} : { 'Idempotency-Key': `campana-${c.id}-lote-${i}` }),
-      },
-      body: JSON.stringify(correos),
-    });
-    let respuesta = null;
-    try { respuesta = await r.json(); } catch { /* sin cuerpo */ }
-
-    if (r.ok) {
-      resultado.enviados += lote.length;
-    } else {
-      resultado.fallidos += lote.length;
-      resultado.error = (respuesta && (respuesta.message || respuesta.name)) || `Resend ${r.status}`;
-      console.warn('campaña', c.id, 'lote', i, r.status, JSON.stringify(respuesta));
-    }
-
-    if (!soloA) {
-      const ids = (respuesta && Array.isArray(respuesta.data)) ? respuesta.data : [];
-      await env.DB.batch(lote.map((p, j) => env.DB.prepare(
-        'INSERT OR REPLACE INTO campana_envios (campana_id, email, estado, resend_id) VALUES (?,?,?,?)'
-      ).bind(c.id, p.email, r.ok ? 'enviado' : 'fallido', (ids[j] && ids[j].id) || null)));
-    }
-  }
-  return resultado;
-}
-
-// ── Campañas con adjunto ──────────────────────────────────────────────────
-// Resend no acepta adjuntos en el envío por lotes, así que van de uno en
-// uno, a su ritmo (unas dos llamadas por segundo), y por tandas: la primera
-// al pulsar «Enviar» y el resto cada vez que pasa el programador (cada cinco
-// minutos). Así ninguna ejecución del Worker pasa de unas pocas decenas de
-// llamadas. Cada persona tiene su fila en campana_envios, que pasa de
+// ── Envío por tandas ──────────────────────────────────────────────────────
+// Todas las campañas salen igual: de una en una y por tandas. La primera
+// tanda, al pulsar «Enviar» (o al llegar la hora programada); las demás,
+// cada vez que pasa el programador (cada cinco minutos), aunque se cierre el
+// panel. Cada persona tiene su fila en campana_envios, que pasa de
 // «pendiente» a «en curso» (reservada por una tanda) y a «enviado»,
-// «fallido» u «omitido» (se dio de baja entretanto). Si Resend dice que
-// basta por ahora (429: ritmo o cupo diario), lo reservado vuelve a
-// «pendiente» y sigue en la tanda siguiente.
+// «fallido» u «omitido» (se dio de baja entretanto).
+//
+// Por qué así:
+//  · Resend no acepta adjuntos en su envío por lotes.
+//  · Su plan gratuito admite 100 correos al día, que comparten las campañas
+//    y las confirmaciones de alta. Las campañas sólo gastan CAMPANAS_AL_DIA
+//    (90 si no se dice otra cosa) en cualquier periodo de 24 horas; el resto
+//    queda para las altas. Lo que no cabe espera, sin perderse, a que haya
+//    cupo: una campaña grande sale sola en varios días.
+//  · Si Resend dice que basta por ahora (429: ritmo o cupo), lo reservado
+//    vuelve a «pendiente» y sigue en la tanda siguiente. Cada correo lleva
+//    una clave de idempotencia: un reintento nunca lo manda dos veces.
+//  · Ninguna ejecución del Worker pasa de unas pocas decenas de llamadas
+//    (el plan gratuito de Cloudflare las limita).
 const POR_TANDA = 20;
 const PAUSA_MS = 600;
 const espera = (ms) => new Promise((r) => setTimeout(r, ms));
 
-/** Apunta a todos los destinatarios como pendientes. */
+// Lo enviado se apunta en la tabla de límites (una fila por correo, se borra
+// sola a las 24 horas), y de ahí sale lo que queda de cupo.
+const RUTA_CUPO = 'campanas';
+const cupoDiario = (env) => {
+  const n = parseInt(env.CAMPANAS_AL_DIA, 10);
+  return Number.isInteger(n) && n > 0 ? n : 90;
+};
+async function cupoRestante(env) {
+  const desde = Math.floor(Date.now() / 1000) - 86400;
+  const [r] = await filas(env, 'SELECT COUNT(*) AS n FROM limites WHERE ruta = ? AND ts > ?', RUTA_CUPO, desde);
+  return Math.max(0, cupoDiario(env) - ((r && r.n) || 0));
+}
+async function apuntarCupo(env, n) {
+  if (!n) return;
+  await env.DB.prepare(
+    `INSERT INTO limites (ip_hash, ruta, ts) SELECT 'campanas', ?, ? FROM json_each(?)`
+  ).bind(RUTA_CUPO, Math.floor(Date.now() / 1000), JSON.stringify(Array(n).fill(0))).run();
+}
+
+/**
+ * La prueba: un único correo a quien la pide, con [PRUEBA] en el asunto, el
+ * nombre y el pie del primer destinatario (para ver cómo queda) y el adjunto
+ * si lo lleva. Cuenta para el cupo diario.
+ */
+async function enviarPrueba(env, c, para) {
+  const primero = await primerDestinatario(env, JSON.parse(c.listas || '[]'));
+  const p = { email: para, nombre: primero.nombre || '', motivo: primero.motivo };
+  if (!(await cupoRestante(env))) return { ok: false, error: 'Hoy ya se ha gastado el cupo de correos de campañas.' };
+  const r = await enviarUno(env, await correoPara(env, c, p, true));
+  if (r.ok) await apuntarCupo(env, 1);
+  return { ok: r.ok, error: r.error };
+}
+
+/** Apunta a todos los destinatarios como pendientes, en pocas sentencias. */
 async function prepararEnvio(env, c) {
   const gente = await destinatarios(env, JSON.parse(c.listas || '[]'));
-  for (let i = 0; i < gente.length; i += 100) {
-    await env.DB.batch(gente.slice(i, i + 100).map((p) => env.DB.prepare(
-      `INSERT OR IGNORE INTO campana_envios (campana_id, email, estado) VALUES (?,?,'pendiente')`
-    ).bind(c.id, p.email)));
+  for (let i = 0; i < gente.length; i += 1000) {
+    await env.DB.prepare(
+      `INSERT OR IGNORE INTO campana_envios (campana_id, email, estado) SELECT ?, value, 'pendiente' FROM json_each(?)`
+    ).bind(c.id, JSON.stringify(gente.slice(i, i + 1000).map((p) => p.email))).run();
   }
   await env.DB.prepare('UPDATE campanas SET destinatarios = ?, actualizada = ? WHERE id = ?')
     .bind(gente.length, ahora(), c.id).run();
@@ -541,7 +527,7 @@ async function cuentas(env, id) {
   return n;
 }
 
-/** Envía la siguiente tanda de una campaña con adjunto y, si era la última, la cierra. */
+/** Envía la siguiente tanda de una campaña y, si era la última, la cierra. */
 async function tanda(env, c) {
   // Lo que una tanda dejó a medias (el Worker se cortó) vuelve a la cola
   // pasados veinte minutos; la clave de idempotencia evita que Resend lo
@@ -550,25 +536,25 @@ async function tanda(env, c) {
     await env.DB.prepare(`UPDATE campana_envios SET estado = 'pendiente' WHERE campana_id = ? AND estado = 'en curso'`).bind(c.id).run();
   }
   await env.DB.prepare('UPDATE campanas SET actualizada = ? WHERE id = ?').bind(ahora(), c.id).run();
+  const cabe = Math.min(POR_TANDA, await cupoRestante(env));
+  let error = '';
   // Reserva atómica: si otra tanda corre a la vez, no coge las mismas filas.
-  const { results: reservadas } = await env.DB.prepare(
+  const { results: reservadas } = cabe ? await env.DB.prepare(
     `UPDATE campana_envios SET estado = 'en curso'
       WHERE rowid IN (SELECT rowid FROM campana_envios WHERE campana_id = ? AND estado = 'pendiente' LIMIT ?)
       RETURNING email`
-  ).bind(c.id, POR_TANDA).all();
-  let error = '';
+  ).bind(c.id, cabe).all() : { results: [] };
   if ((reservadas || []).length) {
     const gente = new Map((await destinatarios(env, JSON.parse(c.listas || '[]'))).map((p) => [p.email, p]));
     const pendientes = reservadas.map((r) => r.email);
-    // Lo que pasa con cada uno se guarda al final, todo en una sentencia: el
-    // plan gratuito sólo admite unas pocas decenas de consultas por ejecución.
+    // Lo que pasa con cada uno se guarda al final, todo en una sentencia.
     const hechos = [];
-    let enviadosYa = 0;
+    let intentos = 0, salidos = 0;
     for (let i = 0; i < pendientes.length; i++) {
       const email = pendientes[i];
       const p = gente.get(email);
       if (!p) { hechos.push({ m: email, e: 'omitido', id: null }); continue; }
-      if (enviadosYa++) await espera(PAUSA_MS);
+      if (intentos++) await espera(PAUSA_MS);
       const r = await enviarUno(env, await correoPara(env, c, p, false), `campana-${c.id}-${email}`);
       if (r.status === 429) {
         // Lo que queda de la tanda vuelve a la cola.
@@ -576,7 +562,8 @@ async function tanda(env, c) {
         for (const e of pendientes.slice(i)) hechos.push({ m: e, e: 'pendiente', id: null });
         break;
       }
-      if (!r.ok) { error = r.error; console.warn('campaña', c.id, email, r.status, r.error); }
+      if (r.ok) salidos++;
+      else { error = r.error; console.warn('campaña', c.id, r.status, r.error); }
       hechos.push({ m: email, e: r.ok ? 'enviado' : 'fallido', id: r.id });
     }
     await env.DB.prepare(
@@ -584,6 +571,7 @@ async function tanda(env, c) {
          FROM json_each(?) AS j
         WHERE campana_envios.campana_id = ? AND campana_envios.email = j.value ->> 'm'`
     ).bind(JSON.stringify(hechos), c.id).run();
+    await apuntarCupo(env, salidos);
   }
   const n = await cuentas(env, c.id);
   const enviados = n.enviado || 0, fallidos = n.fallido || 0, quedan = (n.pendiente || 0) + (n['en curso'] || 0);
@@ -600,30 +588,16 @@ async function tanda(env, c) {
   return { total: c.destinatarios || enviados + fallidos + quedan, enviados, fallidos, pendientes: quedan, error, estado: quedan ? 'enviando' : (enviados ? 'enviada' : 'error') };
 }
 
-/** Envía una campaña ya reservada (estado «enviando») y guarda el resultado. */
+/** Pone en la cola una campaña ya reservada (estado «enviando») y manda su primera tanda. */
 async function enviarYRegistrar(env, c) {
-  if (c.adjunto_url) {
-    try {
-      const total = await prepararEnvio(env, c);
-      return await tanda(env, { ...c, destinatarios: total, actualizada: null });
-    } catch (err) {
-      const error = String(err && err.message || err);
-      await env.DB.prepare('UPDATE campanas SET error = ? WHERE id = ?').bind(error, c.id).run();
-      return { total: 0, enviados: 0, fallidos: 0, pendientes: 0, error, estado: 'enviando' };
-    }
-  }
-  let res;
   try {
-    res = await enviar(env, c);
+    const total = await prepararEnvio(env, c);
+    return await tanda(env, { ...c, destinatarios: total, actualizada: null });
   } catch (err) {
-    res = { total: 0, enviados: 0, fallidos: 0, error: String(err && err.message || err) };
+    const error = String(err && err.message || err);
+    await env.DB.prepare('UPDATE campanas SET error = ? WHERE id = ?').bind(error, c.id).run();
+    return { total: 0, enviados: 0, fallidos: 0, pendientes: 0, error, estado: 'enviando' };
   }
-  const estado = res.enviados ? 'enviada' : 'error';
-  await env.DB.prepare(
-    `UPDATE campanas SET estado = ?, enviada = ?, destinatarios = ?, enviados = ?, fallidos = ?, error = ?
-      WHERE id = ?`
-  ).bind(estado, ahora(), res.total, res.enviados, res.fallidos, res.error || (res.total ? null : 'No hay destinatarios'), c.id).run();
-  return { ...res, estado };
 }
 
 /**
@@ -639,31 +613,23 @@ async function reservar(env, id, desde) {
   return r.meta.changes === 1;
 }
 
-/** Lo llama el programador del Worker cada pocos minutos. */
+/** Lo llama el programador del Worker cada cinco minutos. */
 export async function campanasProgramadas(env) {
   if (!env.RESEND_API_KEY || !env.CLAVE_BAJAS) return;
-  const { results } = await env.DB.prepare(
-    `SELECT * FROM campanas WHERE estado = 'programada' AND programada <= ? ORDER BY programada`
-  ).bind(ahora()).all();
-  let arrancadaConAdjunto = false;
-  for (const c of results || []) {
-    // Las que llevan adjunto arrancan de una en una: la siguiente espera a la próxima pasada.
-    if (c.adjunto_url && arrancadaConAdjunto) continue;
-    if (await reservar(env, c.id, ['programada'])) {
-      if (c.adjunto_url) arrancadaConAdjunto = true;
-      await enviarYRegistrar(env, c);
-    }
+  // Una sola cosa por pasada, porque cada tanda gasta casi todo el cupo de
+  // llamadas de una ejecución: arrancar la campaña programada más antigua
+  // cuya hora haya llegado o, si no hay ninguna, otra tanda de la campaña en
+  // curso más antigua (van en orden: hasta que no acaba una, no empieza la
+  // siguiente a gastar cupo).
+  const [programada] = await filas(env,
+    `SELECT * FROM campanas WHERE estado = 'programada' AND programada <= ? ORDER BY programada LIMIT 1`, ahora());
+  if (programada) {
+    if (await reservar(env, programada.id, ['programada'])) await enviarYRegistrar(env, programada);
+    return;
   }
-  // Las campañas con adjunto que siguen saliendo: una tanda más cada vez.
-  const { results: enCurso } = await env.DB.prepare(
-    `SELECT * FROM campanas WHERE estado = 'enviando' AND adjunto_url <> '' ORDER BY id`
-  ).all();
-  // Una sola por pasada, la más antigua, y ninguna si en esta pasada ya ha
-  // arrancado otra con adjunto: cada tanda gasta casi todo el cupo de
-  // llamadas de una ejecución.
-  if (!arrancadaConAdjunto && enCurso && enCurso.length) {
-    const c = enCurso[0];
-    try { await tanda(env, c); } catch (err) { console.warn('tanda', c.id, String(err && err.message || err)); }
+  const [enCurso] = await filas(env, `SELECT * FROM campanas WHERE estado = 'enviando' ORDER BY id LIMIT 1`);
+  if (enCurso) {
+    try { await tanda(env, enCurso); } catch (err) { console.warn('tanda', enCurso.id, String(err && err.message || err)); }
   }
 }
 
@@ -757,6 +723,11 @@ export async function rutasCampanas(request, env, url, correo) {
       nombresListas: LISTAS,
       imagenes: !!env.IMAGENES,
       adjuntosWeb: ADJUNTOS_WEB.map(({ url, titulo }) => ({ url, titulo })),
+      // Ritmo de la cola: cuántos correos de campaña salen al día y cuántos
+      // quedan hoy (últimas 24 horas).
+      porDia: cupoDiario(env),
+      porTanda: POR_TANDA,
+      quedanHoy: await cupoRestante(env),
       listoParaEnviar: !!(env.RESEND_API_KEY && env.CLAVE_BAJAS && env.CAMPANAS_DE),
     });
   }
@@ -844,8 +815,8 @@ export async function rutasCampanas(request, env, url, correo) {
     if (!listoParaEnviar) return json({ ok: false, error: 'sin_configurar' }, 503);
     const f = faltas(c).filter((x) => x !== 'listas');
     if (f.length) return json({ ok: false, error: 'incompleta', faltas: f }, 422);
-    const res = await enviar(env, c, correo);
-    return json({ ok: res.enviados === 1, para: correo, error: res.error }, res.enviados === 1 ? 200 : 502);
+    const res = await enviarPrueba(env, c, correo);
+    return json({ ok: res.ok, para: correo, error: res.error }, res.ok ? 200 : 502);
   }
 
   if (p === '/admin/campanas/enviar') {

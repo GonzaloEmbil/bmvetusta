@@ -190,18 +190,33 @@ El servidor sólo acepta esas direcciones. Resend descarga el archivo de su
 dirección pública en cada envío, así que **no hay que borrarlo ni moverlo**
 mientras la campaña esté saliendo.
 
-Resend **no admite adjuntos en el envío por lotes**, así que una campaña con
-adjunto sale **de uno en uno y por tandas**: 20 correos al pulsar «Enviar» y
-otros 20 cada vez que pasa el programador (cada 5 minutos), aunque se cierre
-el panel. Mientras tanto la campaña está en «Enviando…» con la cuenta de
-enviados. Cada destinatario tiene su fila en `campana_envios` (`pendiente`,
+La prueba («Enviarme una prueba») lleva el adjunto igual.
+
+### Envío por tandas y cupo diario
+
+**Todas las campañas, con o sin adjunto, van a una cola** (`src/campanas.js`):
+salen de una en una, 20 al pulsar «Enviar» (o al llegar la hora programada)
+y otras 20 cada vez que pasa el programador (cada 5 minutos), aunque se
+cierre el panel. Mientras tanto la campaña está en «Enviando…» con la cuenta
+de enviados.
+
+El plan gratuito de Resend admite **100 correos al día**, que comparten las
+campañas y las confirmaciones de alta. Para que una campaña grande no deje a
+los nuevos abonados sin su confirmación, **las campañas gastan como mucho
+`CAMPANAS_AL_DIA` correos (90) en cualquier periodo de 24 horas**, pruebas
+incluidas; quedan 10 para las altas. Lo que no cabe espera y sale solo al día
+siguiente: no se pierde nada. El editor dice cuántos días tardará. Lo enviado
+se cuenta en la tabla `limites` (ruta `campanas`, una fila por correo, se
+borra a las 24 horas). Si se cambia de plan en Resend, se sube
+`CAMPANAS_AL_DIA` en `wrangler.toml`.
+
+Las campañas salen en orden: una programada arranca cuando llega su hora, y
+cada pasada del programador manda una tanda de la campaña en curso más
+antigua. Cada destinatario tiene su fila en `campana_envios` (`pendiente`,
 `en curso`, `enviado`, `fallido` u `omitido` si se dio de baja entretanto), y
 cada correo lleva una clave de idempotencia, así que un corte o un reintento
-no manda nada dos veces. Si Resend responde 429 (ritmo o **cupo diario: 100
-correos en el plan gratuito**), lo pendiente espera a la tanda siguiente; con
-el cupo agotado la campaña sigue sola al día siguiente.
-
-La prueba («Enviarme una prueba») lleva el adjunto igual.
+no manda nada dos veces. Si Resend responde 429 (ritmo o cupo), lo pendiente
+espera a la tanda siguiente.
 
 ## Inscripción al torneo
 
