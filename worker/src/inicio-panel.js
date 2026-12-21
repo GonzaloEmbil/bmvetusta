@@ -2,7 +2,7 @@
  * Inicio del panel: la evolución de jugadores, equipos y abonados por
  * temporada. Cada medida va en su propio gráfico de columnas (nunca dos
  * escalas en uno), con la cifra de la última temporada y la diferencia con la
- * anterior encima, y una tabla con todos los datos debajo.
+ * anterior encima. La cifra de cada columna sale al pasar el ratón.
  *
  * Los datos ya están en el panel: jugadores (JUGADORES_JS), datos (abonados
  * de la temporada en curso) y anteriores (los de la temporada pasada). Los
@@ -110,24 +110,13 @@ export const INICIO_JS = String.raw`
     tarjetaInicio('ini-jugadores', s.jugadores, 'jugadores');
     tarjetaInicio('ini-equipos', s.equipos, 'equipos');
     tarjetaInicio('ini-abonados', s.abonados, 'abonados');
-    var temps = {};
-    [s.jugadores, s.equipos, s.abonados].forEach(function(serie){ serie.forEach(function(p){ temps[p.t] = 1; }); });
-    var valor = function(serie, t){
-      var p = serie.filter(function(x){ return x.t === t; })[0];
-      return p ? p.v : '<span class="vacio">—</span>';
-    };
-    document.getElementById('ini-tabla').innerHTML = Object.keys(temps).sort().reverse().map(function(t){
-      return '<tr><td class="nom" data-k="Temporada">'+esc(t)+'</td>'+
-        '<td class="cifra" data-k="Jugadores">'+valor(s.jugadores, t)+'</td>'+
-        '<td class="cifra" data-k="Equipos">'+valor(s.equipos, t)+'</td>'+
-        '<td class="cifra" data-k="Abonados">'+valor(s.abonados, t)+'</td></tr>';
-    }).join('');
   }
 
   // Un solo tooltip para los tres gráficos: sigue al ratón sobre cada banda.
   (function(){
     var tip = document.getElementById('ini-tip');
-    document.getElementById('vista-inicio').addEventListener('mousemove', function(ev){
+    // En el móvil no hay ratón: un toque sobre la columna también lo enseña.
+    function mostrarTip(ev){
       var z = ev.target.closest && ev.target.closest('.zona');
       if (!z) { tip.hidden = true; return; }
       tip.textContent = z.dataset.tip;
@@ -135,7 +124,9 @@ export const INICIO_JS = String.raw`
       var x = Math.min(ev.clientX + 14, window.innerWidth - tip.offsetWidth - 8);
       tip.style.left = x + 'px';
       tip.style.top = (ev.clientY - tip.offsetHeight - 10) + 'px';
-    });
+    }
+    document.getElementById('vista-inicio').addEventListener('mousemove', mostrarTip);
+    document.getElementById('vista-inicio').addEventListener('click', mostrarTip);
     document.getElementById('vista-inicio').addEventListener('mouseleave', function(){ tip.hidden = true; });
   })();
 `;

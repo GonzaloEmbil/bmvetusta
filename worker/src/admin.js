@@ -416,11 +416,6 @@ a.marca[aria-current] span{color:var(--t)}
 .ini-graf .eje{font-size:11.5px;fill:var(--t3)}
 .ini-graf .cifra-col{font-size:11.5px;font-weight:800;fill:var(--t)}
 .ini-graf .zona{cursor:default}
-.ini-nota{margin:6px 0 0;font-size:.78rem;color:var(--t3)}
-.ini-datos{margin-top:16px}
-.ini-datos summary{cursor:pointer;font-size:.86rem;font-weight:700;color:var(--t2);padding:6px 0}
-.ini-datos .tabla-wrap{margin-top:8px;max-width:560px}
-.ini-datos .cifra{text-align:right;font-variant-numeric:tabular-nums}
 .ini-tip{position:fixed;z-index:50;pointer-events:none;padding:6px 10px;border-radius:8px;background:var(--t);color:#fff;font-size:.8rem;font-weight:700;white-space:nowrap;box-shadow:0 6px 18px rgba(0,0,0,.18)}
 /* Jugadores */
 .fila-jug{cursor:pointer}
@@ -710,28 +705,18 @@ dialog#descarga::backdrop{background:rgba(20,22,26,.45)}
         <h2 id="ini-jugadores-t">Jugadores</h2>
         <div class="ini-cifra"><b class="cifra-grande">—</b><span class="delta"></span></div>
         <svg class="ini-graf" role="img" aria-label="Jugadores por temporada"></svg>
-        <p class="ini-nota">Jugadores con ficha en algún equipo del club.</p>
       </section>
       <section class="ini-tarjeta" id="ini-equipos" aria-labelledby="ini-equipos-t">
         <h2 id="ini-equipos-t">Equipos</h2>
         <div class="ini-cifra"><b class="cifra-grande">—</b><span class="delta"></span></div>
         <svg class="ini-graf" role="img" aria-label="Equipos por temporada"></svg>
-        <p class="ini-nota">Equipos con jugadores inscritos en la federación.</p>
       </section>
       <section class="ini-tarjeta" id="ini-abonados" aria-labelledby="ini-abonados-t">
         <h2 id="ini-abonados-t">Abonados</h2>
         <div class="ini-cifra"><b class="cifra-grande">—</b><span class="delta"></span></div>
         <svg class="ini-graf" role="img" aria-label="Abonados por temporada"></svg>
-        <p class="ini-nota">Personas abonadas. El panel tiene datos desde 2025/26.</p>
       </section>
     </div>
-    <details class="ini-datos">
-      <summary>Ver los datos en una tabla</summary>
-      <div class="tabla-wrap"><table>
-        <thead><tr><th>Temporada</th><th class="cifra">Jugadores</th><th class="cifra">Equipos</th><th class="cifra">Abonados</th></tr></thead>
-        <tbody id="ini-tabla"></tbody>
-      </table></div>
-    </details>
     <div class="ini-tip" id="ini-tip" role="presentation" hidden></div>
   </section>
 
