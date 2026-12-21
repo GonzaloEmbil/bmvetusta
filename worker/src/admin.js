@@ -308,6 +308,8 @@ th[title]{cursor:help;text-decoration:underline dotted 1px;text-underline-offset
 .lateral .seccion svg{flex:0 0 auto;color:var(--t3)}
 .lateral .grupo.activa .seccion{color:var(--marino)}
 .lateral .grupo.activa .seccion svg{color:var(--marino)}
+/* Una sección sin subpestañas (Abonados) es ella misma la pestaña. */
+.lateral .seccion[aria-current="page"]{background:var(--bg);box-shadow:0 0 0 1px var(--l),0 1px 2px rgba(20,22,26,.06)}
 .lateral .grupo+.grupo{margin-top:10px}
 /* Las subpestañas cuelgan de una guía vertical; la abierta, en blanco con un
    trazo negro sobre la guía, para que se lea de un vistazo dónde se está. */
@@ -631,14 +633,10 @@ dialog#descarga::backdrop{background:rgba(20,22,26,.45)}
       </div>
       </div>
       <div class="grupo">
-      <button class="seccion" data-ir="actual">
+      <button class="seccion" id="tab-abonados" data-ir="actual" aria-controls="vista-actual">
         <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>
         Abonados
       </button>
-      <div class="subs">
-        <button class="sub" id="tab-actual" data-vista="actual" aria-controls="vista-actual">2026/2027</button>
-        <button class="sub" id="tab-anterior" data-vista="anterior" aria-controls="vista-anterior">2025/2026</button>
-      </div>
       </div>
       <div class="grupo" id="sec-campanas">
       <button class="seccion" data-ir="campanas">
@@ -656,8 +654,7 @@ dialog#descarga::backdrop{background:rgba(20,22,26,.45)}
         Patrocinadores
       </button>
       <div class="subs">
-        <button class="sub" id="tab-patro2627" data-vista="patro2627" aria-controls="vista-patro2627">2026/2027</button>
-        <button class="sub" id="tab-patro2526" data-vista="patro2526" aria-controls="vista-patro2526">2025/2026</button>
+        <button class="sub" id="tab-patrocinadores" data-vista="patro2627" aria-controls="vista-patro2627">Patrocinadores</button>
         <button class="sub" id="tab-posibles" data-vista="posibles" aria-controls="vista-posibles">Candidatos</button>
       </div>
       </div>
@@ -755,6 +752,12 @@ dialog#descarga::backdrop{background:rgba(20,22,26,.45)}
         </div>
       </div>
       <div class="fila-mods">
+        <div class="filtros izq">
+          <select class="sel-temporada" aria-label="Temporada">
+            <option value="actual" selected>Temporada 2026/2027</option>
+            <option value="anterior">Temporada 2025/2026</option>
+          </select>
+        </div>
         <div class="segmento" role="group" aria-label="Filtrar por pago">
           <button data-filtro-pago="todos" class="on">Todos</button><button data-filtro-pago="si">Han pagado</button><button data-filtro-pago="no">No han pagado</button>
         </div>
@@ -799,6 +802,12 @@ dialog#descarga::backdrop{background:rgba(20,22,26,.45)}
         </div>
       </div>
       <div class="fila-mods">
+        <div class="filtros izq">
+          <select class="sel-temporada" aria-label="Temporada">
+            <option value="actual">Temporada 2026/2027</option>
+            <option value="anterior" selected>Temporada 2025/2026</option>
+          </select>
+        </div>
         <div class="segmento" role="group" aria-label="Filtrar por renovación">
           <button data-filtro="todos" class="on">Todos</button><button data-filtro="si">Han renovado</button><button data-filtro="no">No han renovado</button>
         </div>
@@ -821,12 +830,32 @@ dialog#descarga::backdrop{background:rgba(20,22,26,.45)}
 
   <!-- Patrocinadores e instituciones de cada temporada. -->
   <section id="vista-patro2627" aria-label="Patrocinadores 2026/2027" hidden>
+    <div class="resumen">
+      <div class="fila-mods">
+        <div class="filtros izq">
+          <select class="sel-temporada" aria-label="Temporada">
+            <option value="patro2627" selected>Temporada 2026/2027</option>
+            <option value="patro2526">Temporada 2025/2026</option>
+          </select>
+        </div>
+      </div>
+    </div>
     <div class="tabla-wrap"><table>
       <thead><tr><th>Logo</th><th>Nombre</th><th>Correo</th><th>Teléfono</th><th>Web</th></tr></thead>
       <tbody id="cuerpo-patro2627"></tbody>
     </table></div>
   </section>
   <section id="vista-patro2526" aria-label="Patrocinadores 2025/2026" hidden>
+    <div class="resumen">
+      <div class="fila-mods">
+        <div class="filtros izq">
+          <select class="sel-temporada" aria-label="Temporada">
+            <option value="patro2627">Temporada 2026/2027</option>
+            <option value="patro2526" selected>Temporada 2025/2026</option>
+          </select>
+        </div>
+      </div>
+    </div>
     <div class="tabla-wrap"><table>
       <thead><tr><th>Logo</th><th>Nombre</th><th>Correo</th><th>Teléfono</th><th>Web</th></tr></thead>
       <tbody id="cuerpo-patro2526"></tbody>
@@ -1325,12 +1354,15 @@ dialog#descarga::backdrop{background:rgba(20,22,26,.45)}
   // (#2025-26) para que al recargar la página se vuelva a la misma.
   var VISTAS = {
     inicio:   { tab: 'tab-inicio',   titulo: 'Inicio',             hash: '' },
-    actual:   { tab: 'tab-actual',   titulo: 'Abonados 2026/2027', hash: '#abonados' },
-    anterior: { tab: 'tab-anterior', titulo: 'Abonados 2025/2026', hash: '#2025-26' },
+    // Las dos temporadas de abonados son una sola pestaña: se elige con el
+    // selector de temporada de la propia vista.
+    actual:   { tab: 'tab-abonados', titulo: 'Abonados 2026/2027', hash: '#abonados' },
+    anterior: { tab: 'tab-abonados', titulo: 'Abonados 2025/2026', hash: '#2025-26' },
     campanas: { tab: 'tab-campanas', titulo: 'Campañas',           hash: '#campanas' },
     editor:   { tab: 'tab-editor',   titulo: 'Nueva campaña',      hash: '#nueva' },
-    patro2627: { tab: 'tab-patro2627', titulo: 'Patrocinadores 2026/2027', hash: '#patrocinadores-2026-27' },
-    patro2526: { tab: 'tab-patro2526', titulo: 'Patrocinadores 2025/2026', hash: '#patrocinadores-2025-26' },
+    // Como en Abonados, las dos temporadas son una pestaña con selector.
+    patro2627: { tab: 'tab-patrocinadores', titulo: 'Patrocinadores 2026/2027', hash: '#patrocinadores-2026-27' },
+    patro2526: { tab: 'tab-patrocinadores', titulo: 'Patrocinadores 2025/2026', hash: '#patrocinadores-2025-26' },
     posibles:  { tab: 'tab-posibles',  titulo: 'Candidatos',  hash: '#patrocinadores-candidatos' },
     clubes:    { tab: 'tab-clubes',    titulo: 'Clubes para el Torneo', hash: '#torneo-clubes' },
     jugadores: { tab: 'tab-jugadores', titulo: 'Jugadores', hash: '#jugadores' },
@@ -1600,6 +1632,19 @@ dialog#descarga::backdrop{background:rgba(20,22,26,.45)}
     });
   });
   // La sección lleva a su primera subpestaña, la temporada en curso.
+  // Selector de temporada de Abonados y Patrocinadores: cada temporada es su
+  // propia vista y el selector salta a la otra; el de la vista que se deja
+  // vuelve a su temporada.
+  document.querySelectorAll('.sel-temporada').forEach(function(sel){
+    sel.addEventListener('change', function(){
+      var v = sel.value;
+      sel.value = sel.closest('section[id^="vista-"]').id.slice(6);
+      mostrar(v);
+      var otro = document.querySelector('#vista-' + v + ' .sel-temporada');
+      if (otro) otro.focus();
+    });
+  });
+
   // El escudo y «Área privada» llevan al inicio.
   document.getElementById('tab-inicio').addEventListener('click', function(ev){
     ev.preventDefault();
