@@ -80,7 +80,7 @@ export const CAMPANAS_JS = String.raw`
   // ── Editor ────────────────────────────────────────────────────────────────
   // Cada desplegable elige un segmento de su lista. Las opciones muestran
   // cuántas personas con permiso hay en cada uno.
-  var GRUPOS_CAMPANA = ['actuales', 'anteriores', 'otros'];
+  var GRUPOS_CAMPANA = ['actuales', 'anteriores', 'otros', 'candidatos'];
 
   function pintarListas(){
     if (!infoCampanas) return;
@@ -116,8 +116,15 @@ export const CAMPANAS_JS = String.raw`
 
   function pintarTotal(){
     var n = totalMarcado();
+    // Las empresas candidatas no han pedido recibir correos: se dice aparte.
+    var conCandidatos = marcadas().indexOf('candidatos') >= 0;
+    var empresas = conCandidatos ? ((infoCampanas && infoCampanas.segmentos || {}).candidatos || []).length : 0;
     $('c-total').textContent = n
-      ? 'Se enviará a ' + n + (n === 1 ? ' persona' : ' personas') + ' que han aceptado recibir comunicaciones.' +
+      ? (conCandidatos
+          ? 'Se enviará a ' + n + (n === 1 ? ' dirección' : ' direcciones') + '; ' + empresas +
+            (empresas === 1 ? ' es de una empresa candidata' : ' son de empresas candidatas') +
+            ' a patrocinador, que no han pedido recibir correos del club.'
+          : 'Se enviará a ' + n + (n === 1 ? ' persona' : ' personas') + ' que han aceptado recibir comunicaciones.') +
         (n > 100 ? ' Supera los 100 correos diarios del plan gratuito de Resend.' : '')
       : 'Elige a quién se envía.';
   }
@@ -154,7 +161,7 @@ export const CAMPANAS_JS = String.raw`
       $('c-seg-' + g).value = ls.filter(function(l){ return l.split('_')[0] === g; })[0] || '';
     });
     pintarImagen();
-    ['c-asunto','c-texto','c-boton-texto','c-boton-url','c-seg-actuales','c-seg-anteriores','c-seg-otros'].forEach(function(i){ $(i).disabled = !ed; });
+    ['c-asunto','c-texto','c-boton-texto','c-boton-url','c-seg-actuales','c-seg-anteriores','c-seg-otros','c-seg-candidatos'].forEach(function(i){ $(i).disabled = !ed; });
     document.querySelectorAll('[data-formato-texto]').forEach(function(b){ b.disabled = !ed; });
 
     // Qué se puede hacer depende del estado.

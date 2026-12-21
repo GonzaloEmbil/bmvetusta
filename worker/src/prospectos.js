@@ -4,8 +4,9 @@
  *
  * Sólo existe tras Cloudflare Access, como el resto del panel, y
  * sólo guarda datos de empresa publicados por ellas mismas: web, teléfono y
- * correo genérico, más de dónde salió cada una. No es una lista para
- * campañas: el contacto es uno a uno, desde el correo del club.
+ * correo genérico, más de dónde salió cada una. Desde el 21/12/2026 se puede
+ * elegir como lista en Campañas («Candidatos a patrocinador», ver
+ * campanas.js): sólo el primer correo de cada una y nunca las marcadas en rojo.
  */
 
 const CAB = {

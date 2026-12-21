@@ -142,6 +142,22 @@ respuestas no reboten.
 Si preferís otro proveedor, la única función que hay que cambiar es
 `enviarCorreo`.
 
+### Campañas a los candidatos a patrocinador
+
+En **Nueva campaña** se puede elegir la lista **Candidatos a patrocinador**
+(`src/campanas.js`). El club lo decidió el 21/12/2026 sabiendo que son
+empresas que **no han pedido** recibir correos (la LSSI lo restringe y, si
+muchas lo marcan como spam, se resiente el remitente de todas las campañas).
+Por eso:
+
+- Va **un correo por empresa**: el primero de su campo de correo.
+- **Nunca** van las que tienen aviso (las que salen en rojo en Candidatos) ni
+  las que se dieron de baja con cualquiera de sus correos.
+- Llevan su propio pie («Os escribimos a esta dirección porque es la que
+  vuestra empresa publica como contacto») con el enlace de baja, y `{nombre}`
+  se cambia por el nombre de la empresa.
+- La lista nunca viene marcada por defecto en una campaña nueva.
+
 ## Inscripción al torneo
 
 El formulario de `https://balonmanovetusta.com/torneo/` (`torneo/inscripcion.js`)

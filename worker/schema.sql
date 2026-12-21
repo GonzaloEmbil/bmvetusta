@@ -95,8 +95,9 @@ CREATE TABLE IF NOT EXISTS patrocinadores (
 CREATE INDEX IF NOT EXISTS patrocinadores_temporada ON patrocinadores (temporada, orden);
 
 -- Candidatos a patrocinador (pestaña «Candidatos»). Sólo datos
--- de empresa publicados por ella misma y de dónde salió cada una. Nunca se
--- usan en Campañas: el contacto es uno a uno.
+-- de empresa publicados por ella misma y de dónde salió cada una. En Campañas
+-- son la lista «Candidatos a patrocinador»: el primer correo de cada empresa,
+-- sin las que tienen aviso (en rojo) ni las dadas de baja.
 CREATE TABLE IF NOT EXISTS prospectos (
   id              INTEGER PRIMARY KEY AUTOINCREMENT,
   lote            TEXT NOT NULL DEFAULT '',    -- de qué búsqueda sale: Otros clubes, Negocios afines…

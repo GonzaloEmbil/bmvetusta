@@ -1091,6 +1091,12 @@ dialog#descarga::backdrop{background:rgba(20,22,26,.45)}
               <option value="">No incluir</option>
               <option value="otros">Incluir</option>
             </select>
+            <!-- Empresas que no han pedido recibir correos: nunca va marcada por defecto. -->
+            <label for="c-seg-candidatos">Candidatos a patrocinador</label>
+            <select id="c-seg-candidatos">
+              <option value="">No incluir</option>
+              <option value="candidatos">Incluir</option>
+            </select>
           </div>
           <p class="total" id="c-total"></p>
         </fieldset>

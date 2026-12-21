@@ -1,8 +1,11 @@
 /**
  * Campañas de correo del área privada.
  *
- * Salen por Resend desde CAMPANAS_DE y sólo van a quien aceptó recibir
- * comunicaciones del club: la casilla del formulario de alta o la de Cluber.
+ * Salen por Resend desde CAMPANAS_DE. A los abonados y contactos sólo si
+ * aceptaron recibir comunicaciones del club (la casilla del formulario de
+ * alta o la de Cluber). La lista «Candidatos a patrocinador» es la excepción:
+ * son empresas que no lo han pedido; el club decidió (21/12/2026) poder
+ * escribirles desde aquí asumiendo ese riesgo. Llevan su propio pie.
  * Cada correo lleva su enlace de baja, firmado con CLAVE_BAJAS para que nadie
  * pueda dar de baja a otra persona adivinando su dirección. Sin esa clave no
  * se envía nada: falla cerrado.
@@ -39,6 +42,7 @@ const LISTAS = {
   anteriores_renovados: 'Abonados ' + TEMPORADA_ANTERIOR + ' · han renovado',
   anteriores_no_renovados: 'Abonados ' + TEMPORADA_ANTERIOR + ' · no han renovado',
   otros: 'Otros',
+  candidatos: 'Candidatos a patrocinador',
 };
 const GRUPO = (l) => l.split('_')[0];
 
@@ -76,6 +80,26 @@ const SQL_OTROS = `SELECT email, nombre FROM contactos
 
 const correoValido = (e) => /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(e);
 
+// Candidatos a patrocinador: el primer correo de cada empresa (el principal;
+// en el panel pueden tener varios unidos con «;»), sin las marcadas en rojo
+// («No contactar…») y sin las que se dieron de baja con cualquiera de sus
+// correos. En los saludos va el nombre de la empresa, sin lo que lleve entre
+// paréntesis.
+async function candidatos(env) {
+  const [empresas, bajas] = await Promise.all([
+    filas(env, `SELECT empresa, email FROM prospectos WHERE aviso = '' AND email <> '' ORDER BY id`),
+    filas(env, 'SELECT email FROM bajas'),
+  ]);
+  const fuera = new Set(bajas.map((b) => String(b.email).trim().toLowerCase()));
+  const gente = [];
+  for (const e of empresas) {
+    const correos = String(e.email).toLowerCase().split(';').map((c) => c.trim()).filter(Boolean);
+    if (!correos.length || correos.some((c) => fuera.has(c))) continue;
+    gente.push({ email: correos[0], nombre: String(e.empresa || '').replace(/\s*\([^)]*\)/g, '').trim(), motivo: 'candidato' });
+  }
+  return gente;
+}
+
 async function filas(env, sql, ...params) {
   const q = env.DB.prepare(sql);
   const { results } = await (params.length ? q.bind(...params) : q).all();
@@ -102,21 +126,30 @@ async function personasDe(env, lista, actuales) {
     }
   } else if (lista === 'otros') {
     gente = await filas(env, SQL_OTROS);
+  } else if (lista === 'candidatos') {
+    gente = await candidatos(env);
   }
   return gente
-    .map((p) => ({ email: String(p.email).trim().toLowerCase(), nombre: p.nombre }))
+    .map((p) => ({ email: String(p.email).trim().toLowerCase(), nombre: p.nombre, motivo: p.motivo || 'abonado' }))
     .filter((p) => correoValido(p.email));
 }
 
 const altasActuales = (env) => filas(env, 'SELECT id, nombre, dni FROM abonados WHERE temporada = ?', TEMPORADA);
 
-/** Personas de los segmentos pedidos, una por dirección aunque esté en varios. */
+/**
+ * Personas de los segmentos pedidos, una por dirección aunque esté en varios.
+ * Si una dirección es a la vez de un abonado y de una empresa candidata, se
+ * queda la del abonado: su pie (aceptó recibir comunicaciones) es el cierto.
+ */
 async function destinatarios(env, listas) {
   const actuales = await altasActuales(env);
   const vistos = new Map();
   for (const l of listas) {
     if (!LISTAS[l]) continue;
-    for (const p of await personasDe(env, l, actuales)) if (!vistos.has(p.email)) vistos.set(p.email, p);
+    for (const p of await personasDe(env, l, actuales)) {
+      const ya = vistos.get(p.email);
+      if (!ya || (ya.motivo === 'candidato' && p.motivo !== 'candidato')) vistos.set(p.email, p);
+    }
   }
   return [...vistos.values()];
 }
@@ -205,7 +238,20 @@ function textoPlano(t) {
     .replace(/\[([^\]\n]+)\]\(((?:https?:\/\/|mailto:)[^\s)]+)\)/g, '$1 ($2)');
 }
 
-export function correoCampana({ asunto, texto: cuerpo, imagenUrl, botonTexto, botonUrl, bajaUrl, prueba }) {
+// Por qué le llega el correo a cada uno: va en el pie, junto al enlace de baja.
+const MOTIVOS = {
+  abonado: {
+    texto: 'Recibes este correo porque eres o has sido abonado/a del Balonmano Vetusta y aceptaste recibir comunicaciones del club.',
+    baja: 'Darte de baja',
+  },
+  candidato: {
+    texto: 'Os escribimos a esta dirección porque es la que vuestra empresa publica como contacto.',
+    baja: 'No recibir más correos del club',
+  },
+};
+
+export function correoCampana({ asunto, texto: cuerpo, imagenUrl, botonTexto, botonUrl, bajaUrl, prueba, motivo }) {
+  const m = MOTIVOS[motivo] || MOTIVOS.abonado;
   const imagen = imagenUrl
     ? `<tr><td style="padding:0"><img src="${esc(imagenUrl)}" width="600" alt="" style="display:block;width:100%;max-width:600px;height:auto;border:0"></td></tr>`
     : '';
@@ -217,8 +263,8 @@ export function correoCampana({ asunto, texto: cuerpo, imagenUrl, botonTexto, bo
       </table>`
     : '';
   const baja = prueba
-    ? `<span style="color:${TINTA_3}">Darte de baja (enlace desactivado en las pruebas)</span>`
-    : `<a href="${esc(bajaUrl)}" style="color:${TINTA_3}">Darte de baja</a>`;
+    ? `<span style="color:${TINTA_3}">${m.baja} (enlace desactivado en las pruebas)</span>`
+    : `<a href="${esc(bajaUrl)}" style="color:${TINTA_3}">${m.baja}</a>`;
 
   const html = `<!DOCTYPE html>
 <html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${esc(asunto)}</title></head>
@@ -242,7 +288,7 @@ export function correoCampana({ asunto, texto: cuerpo, imagenUrl, botonTexto, bo
       </td></tr>
       <tr><td style="border-top:1px solid ${LINEA};padding:18px 26px 22px">
         <p style="margin:0 0 8px;font-family:${TIPO};font-size:11px;line-height:1.6;color:${TINTA_3}">
-          Recibes este correo porque eres o has sido abonado/a del Balonmano Vetusta y aceptaste recibir comunicaciones del club. ${baja}
+          ${m.texto} ${baja}
         </p>
         <p style="margin:0;font-family:${TIPO};font-size:11px;line-height:1.6;color:${TINTA_3}">
           CDB Club Balonmano Vetusta · CIF G74174277 · El Llano 11, Naranco · 33194 Oviedo ·
@@ -259,8 +305,8 @@ export function correoCampana({ asunto, texto: cuerpo, imagenUrl, botonTexto, bo
     textoPlano(cuerpo),
     botonTexto && botonUrl ? `\n${botonTexto}: ${botonUrl}` : '',
     '\n—\nBalonmano Vetusta · balonmanovetusta.com',
-    'Recibes este correo porque eres o has sido abonado/a del Balonmano Vetusta y aceptaste recibir comunicaciones del club.',
-    prueba ? 'Darte de baja: (desactivado en las pruebas)' : `Darte de baja: ${bajaUrl}`,
+    m.texto,
+    prueba ? `${m.baja}: (desactivado en las pruebas)` : `${m.baja}: ${bajaUrl}`,
   ].filter(Boolean).join('\n');
 
   return { html, texto: plano };
@@ -278,6 +324,8 @@ const imagenUrlDe = (clave) => (clave ? `${PUBLICO}/img/${clave}` : '');
 // Javier Muñiz Areces» → «Francisco Javier»; con un solo apellido, «Mariam
 // Mena» → «Mariam». Los contactos sin nombre reciben «Familia Vetusta», que
 // también suena bien tras un «Hola».
+// A las empresas candidatas a patrocinador, {nombre} les pone el nombre de la
+// empresa («Hola, Ferretería Central»).
 const SIN_NOMBRE = 'Familia Vetusta';
 const PARTICULAS_APELLIDO = new Set(['de', 'del', 'la', 'las', 'los', 'y', 'e', 'da', 'do', 'dos', 'das', 'van', 'von']);
 
@@ -303,10 +351,13 @@ function nombreDePila(nombre) {
 
 const personalizar = (t, nombre) => String(t || '').replace(/\{nombre\}/gi, nombre);
 
-/** Para la vista previa y la prueba: el nombre del primer destinatario. */
-async function nombreDeEjemplo(env, listas) {
+// En el saludo: el nombre de pila de una persona o el nombre de la empresa.
+const nombreSaludo = (p) => (p && p.motivo === 'candidato' ? (p.nombre || '') : nombreDePila(p && p.nombre));
+
+/** Para la vista previa y la prueba: el primer destinatario. */
+async function primerDestinatario(env, listas) {
   const gente = await destinatarios(env, listas);
-  return nombreDePila(gente[0] && gente[0].nombre);
+  return gente[0] || { email: '', nombre: '', motivo: 'abonado' };
 }
 
 /**
@@ -315,9 +366,10 @@ async function nombreDeEjemplo(env, listas) {
  */
 async function enviar(env, c, soloA) {
   const listas = JSON.parse(c.listas || '[]');
-  // La prueba lleva el nombre del primer destinatario, para ver cómo queda.
+  // La prueba lleva el nombre y el pie del primer destinatario, para ver cómo queda.
+  const primero = soloA ? await primerDestinatario(env, listas) : null;
   const gente = soloA
-    ? [{ email: soloA, nombre: (await destinatarios(env, listas))[0]?.nombre || '' }]
+    ? [{ email: soloA, nombre: primero.nombre || '', motivo: primero.motivo }]
     : await destinatarios(env, listas);
   const resultado = { total: gente.length, enviados: 0, fallidos: 0, error: '' };
   if (!gente.length) return resultado;
@@ -326,11 +378,11 @@ async function enviar(env, c, soloA) {
     const lote = gente.slice(i * POR_LOTE, (i + 1) * POR_LOTE);
     const correos = await Promise.all(lote.map(async (p) => {
       const bajaUrl = await enlaceBaja(env, p.email, c.id || 0);
-      const nombre = nombreDePila(p.nombre);
+      const nombre = nombreSaludo(p);
       const asunto = personalizar(c.asunto, nombre);
       const correo = correoCampana({
         asunto, texto: personalizar(c.texto, nombre), imagenUrl: imagenUrlDe(c.imagen),
-        botonTexto: c.boton_texto, botonUrl: c.boton_url, bajaUrl, prueba: !!soloA,
+        botonTexto: c.boton_texto, botonUrl: c.boton_url, bajaUrl, prueba: !!soloA, motivo: p.motivo,
       });
       return {
         from: env.CAMPANAS_DE,
@@ -491,10 +543,11 @@ export async function rutasCampanas(request, env, url, correo) {
 
   if (p === '/admin/campanas/previa' && request.method === 'POST') {
     const c = campos(await leer(request));
-    const nombre = await nombreDeEjemplo(env, JSON.parse(c.listas));
+    const primero = await primerDestinatario(env, JSON.parse(c.listas));
+    const nombre = nombreSaludo(primero);
     const { html } = correoCampana({
       asunto: personalizar(c.asunto, nombre), texto: personalizar(c.texto, nombre), imagenUrl: imagenUrlDe(c.imagen),
-      botonTexto: c.boton_texto, botonUrl: c.boton_url, bajaUrl: '#', prueba: false,
+      botonTexto: c.boton_texto, botonUrl: c.boton_url, bajaUrl: '#', prueba: false, motivo: primero.motivo,
     });
     return json({ ok: true, html, asunto: personalizar(c.asunto, nombre) });
   }
