@@ -14,7 +14,7 @@
  */
 export const INICIO_JS = String.raw`
   // ── Inicio ────────────────────────────────────────────────────────────────
-  var SERIE = '#257de0';
+  var SERIE = '#20247c'; // azul marino del club
   var NS = 'http://www.w3.org/2000/svg';
 
   // '2026/2027' y '2026/27' se escriben igual: '2026/27'.

@@ -40,8 +40,15 @@ export const ADMIN_HTML = `<!DOCTYPE html>
 /* hidden tiene que ocultar siempre, aunque la regla del elemento le dé otro
    display (la caja de programar es flex y, sin esto, salía abierta). */
 [hidden]{display:none!important}
-:root{--t:#14161a;--t2:#4a5058;--t3:#7b828b;--l:#e2e5ea;--l2:#cbd1d9;--bg:#fff;--bg2:#f6f7f9;--ok:#17803d;--err:#c0392b}
-body{margin:0;background:var(--bg);color:var(--t);font:15px/1.5 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif}
+/* La letra de la web del club, servida desde balonmanovetusta.com (la CSP
+   del panel la permite en font-src). Mientras llega, la del sistema. */
+@font-face{font-family:'Inter';src:url('https://balonmanovetusta.com/src/assets/fonts/inter.woff2') format('woff2');font-weight:100 900;font-style:normal;font-display:swap}
+/* Colores del club en tono sobrio: el azul marino para lo que se pulsa y lo
+   activo, y el amarillo sólo como detalle (no sirve para texto sobre blanco). */
+:root{--t:#14161a;--t2:#4a5058;--t3:#7b828b;--l:#e2e5ea;--l2:#cbd1d9;--bg:#fff;--bg2:#f6f7f9;--ok:#17803d;--err:#c0392b;
+  --marino:#20247c;--marino2:#171a5e;--marino-s:#eef0fa;--amarillo:#fded3a;--anillo:rgba(32,36,124,.16)}
+body{margin:0;background:var(--bg);color:var(--t);font:15px/1.5 'Inter',-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;letter-spacing:-.006em;-webkit-font-smoothing:antialiased}
+td,.kpi b,.mod b{font-variant-numeric:tabular-nums}
 /* Cabecera: en el escritorio no se ve (la barra lateral ya dice dónde se
    está), pero el título sigue ahí para los lectores de pantalla. En el móvil
    es la barra con el botón del menú y el título. */
@@ -49,12 +56,12 @@ header{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)
 header h1{font-size:1.1rem;margin:0;font-weight:800;letter-spacing:-.3px}
 button{font:inherit;cursor:pointer;border-radius:9px;border:1.5px solid var(--l2);background:var(--bg);padding:9px 15px;font-weight:600}
 button:hover{background:var(--bg2)}
-button.pri{background:var(--t);color:#fff;border-color:var(--t)}
-button.pri:hover{background:#000}
+button.pri{background:var(--marino);color:#fff;border-color:var(--marino)}
+button.pri:hover{background:var(--marino2);border-color:var(--marino2)}
 button:disabled{opacity:.5;cursor:default}
 /* Foco visible con teclado en todo el panel (con ratón no aparece). */
-:where(button,a,input,select,textarea,summary,tr[tabindex]):focus-visible{outline:2px solid var(--t);outline-offset:2px}
-.boton-archivo:focus-within{outline:2px solid var(--t);outline-offset:2px}
+:where(button,a,input,select,textarea,summary,tr[tabindex]):focus-visible{outline:2px solid var(--marino);outline-offset:2px}
+.boton-archivo:focus-within{outline:2px solid var(--marino);outline-offset:2px}
 main{padding:22px}
 /* Acceso */
 .msg{font-size:.9rem;margin-top:12px;min-height:20px}
@@ -160,11 +167,11 @@ th,td{padding:10px 11px;text-align:left;border-bottom:1px solid var(--l);white-s
 @media (min-width:769px){ .tabla-wrap .solo-movil{display:none} }
 @media (max-width:768px){ .tabla-wrap .solo-ancho{display:none} }
 /* Fila bajo el ratón: se oscurece un poco sobre su propio color. */
-tbody tr:hover>td{background-image:linear-gradient(rgba(20,22,26,.035),rgba(20,22,26,.035))}
+tbody tr:hover>td{background-image:linear-gradient(rgba(32,36,124,.04),rgba(32,36,124,.04))}
 /* Enlaces dentro de las tablas: sin el subrayado fuerte, que en las columnas
    de contacto lo llenaba todo. */
 td a{color:inherit;text-decoration:underline;text-decoration-color:var(--l2);text-underline-offset:3px}
-td a:hover{text-decoration-color:currentColor}
+td a:hover{color:var(--marino);text-decoration-color:currentColor}
 th{background:var(--bg2);font-size:.7rem;letter-spacing:1px;text-transform:uppercase;color:var(--t3);position:sticky;top:0}
 tbody tr:last-child td{border-bottom:none}
 tbody tr.pagado{background:#f2fbf5}
@@ -213,7 +220,7 @@ th[title]{cursor:help;text-decoration:underline dotted 1px;text-underline-offset
    son el mismo HTML. */
 @media (max-width: 768px){
   main{padding:14px}
-  header{position:static;width:auto;height:auto;overflow:visible;clip:auto;white-space:normal;display:flex;align-items:center;gap:10px;padding:12px 16px;border-bottom:1px solid var(--l)}
+  header{position:static;width:auto;height:auto;overflow:visible;clip:auto;white-space:normal;display:flex;align-items:center;gap:10px;padding:12px 16px;border-bottom:1px solid var(--l);box-shadow:inset 0 3px 0 var(--amarillo)}
 
   .filtros{margin-left:0;width:100%}
   .filtros input{width:100%;min-width:0}
@@ -283,13 +290,13 @@ th[title]{cursor:help;text-decoration:underline dotted 1px;text-underline-offset
 }
 .filtros input{padding:9px 12px;border:1.5px solid var(--l2);border-radius:9px;font:inherit;min-width:220px}
 .filtros input[type=search]{width:290px;padding-left:36px;background:var(--bg) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 24 24' fill='none' stroke='%237b828b' stroke-width='2.2' stroke-linecap='round'%3E%3Ccircle cx='11' cy='11' r='7'/%3E%3Cpath d='m20 20-3.5-3.5'/%3E%3C/svg%3E") no-repeat 12px center}
-.filtros input:focus,.filtros select:focus{outline:none;border-color:var(--t);box-shadow:0 0 0 3px rgba(20,22,26,.12)}
+.filtros input:focus,.filtros select:focus{outline:none;border-color:var(--marino);box-shadow:0 0 0 3px var(--anillo)}
 /* Barra lateral: una entrada por sección del área privada y, colgando de
    cada una, sus subpestañas. Ocupa todo el alto y se queda quieta al bajar
    por la tabla, que es larga. La navegación tiene su propio scroll para que
    la cuenta, al pie, se vea siempre. */
 .cuerpo{display:flex;align-items:flex-start;min-height:100vh}
-.lateral{flex:0 0 196px;min-width:0;position:sticky;top:0;height:100vh;background:var(--bg2);border-right:1px solid var(--l);display:flex;flex-direction:column}
+.lateral{flex:0 0 196px;min-width:0;position:sticky;top:0;height:100vh;background:var(--bg2);border-right:1px solid var(--l);display:flex;flex-direction:column;box-shadow:inset 0 3px 0 var(--amarillo)}
 .lateral nav{flex:1 1 auto;overflow-y:auto;padding:14px 10px 18px}
 .marca{display:flex;align-items:center;gap:10px;height:77px;flex:0 0 auto;padding:0 16px;border-bottom:1px solid var(--l);font-weight:800;font-size:1.05rem;letter-spacing:-.2px}
 .marca .escudo{width:40px;height:40px;display:block;flex:0 0 auto}
@@ -299,21 +306,21 @@ th[title]{cursor:help;text-decoration:underline dotted 1px;text-underline-offset
 .lateral .seccion{display:flex;align-items:center;gap:10px;width:100%;border:0;background:none;padding:8px 10px;border-radius:9px;font-weight:700;font-size:.92rem;color:var(--t2);text-align:left}
 .lateral .seccion:hover{background:#eceef2;color:var(--t)}
 .lateral .seccion svg{flex:0 0 auto;color:var(--t3)}
-.lateral .grupo.activa .seccion{color:var(--t)}
-.lateral .grupo.activa .seccion svg{color:var(--t)}
+.lateral .grupo.activa .seccion{color:var(--marino)}
+.lateral .grupo.activa .seccion svg{color:var(--marino)}
 .lateral .grupo+.grupo{margin-top:10px}
 /* Las subpestañas cuelgan de una guía vertical; la abierta, en blanco con un
    trazo negro sobre la guía, para que se lea de un vistazo dónde se está. */
 .lateral .subs{display:flex;flex-direction:column;gap:1px;margin:2px 0 0 19px;padding-left:10px;border-left:1px solid var(--l2)}
 .lateral .sub{position:relative;border:0;background:none;text-align:left;padding:6px 10px;border-radius:7px;color:var(--t2);font-weight:500;font-size:.9rem}
 .lateral .sub:hover{background:#eceef2;color:var(--t)}
-.lateral .sub[aria-current="page"]{background:var(--bg);color:var(--t);font-weight:700;box-shadow:0 0 0 1px var(--l),0 1px 2px rgba(20,22,26,.06)}
-.lateral .sub[aria-current="page"]::before{content:"";position:absolute;left:-11.5px;top:7px;bottom:7px;width:2px;border-radius:2px;background:var(--t)}
-.lateral button:focus-visible,#menu:focus-visible{outline:2px solid var(--t);outline-offset:1px}
+.lateral .sub[aria-current="page"]{background:var(--bg);color:var(--marino);font-weight:700;box-shadow:0 0 0 1px var(--l),0 1px 2px rgba(20,22,26,.06)}
+.lateral .sub[aria-current="page"]::before{content:"";position:absolute;left:-12px;top:6px;bottom:6px;width:3px;border-radius:3px;background:var(--amarillo);box-shadow:0 0 0 1px rgba(122,104,0,.18)}
+.lateral button:focus-visible,#menu:focus-visible{outline:2px solid var(--marino);outline-offset:1px}
 /* Al pie: quién ha entrado y el botón de salir. El correo se recorta con
    puntos suspensivos y entero en el title. */
 .cuenta{flex:0 0 auto;display:flex;align-items:center;gap:6px;padding:10px 8px 10px 12px;border-top:1px solid var(--l)}
-.avatar{flex:0 0 auto;width:28px;height:28px;border-radius:50%;background:var(--t);color:#fff;display:grid;place-items:center;font-weight:700;font-size:.8rem;text-transform:uppercase}
+.avatar{flex:0 0 auto;width:28px;height:28px;border-radius:50%;background:var(--marino);color:#fff;display:grid;place-items:center;font-weight:700;font-size:.8rem;text-transform:uppercase}
 .quien{flex:1 1 auto;min-width:0;font-size:.78rem;color:var(--t2);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .cuenta .icono{flex:0 0 auto;display:grid;place-items:center;width:30px;height:30px;padding:0;border:0;background:none;color:var(--t3);border-radius:8px}
 .cuenta .icono:hover{background:#eceef2;color:var(--t)}
@@ -337,7 +344,7 @@ main{container-type:inline-size}
 .segmento{display:inline-flex;border:1.5px solid var(--l2);border-radius:9px;overflow:hidden}
 .segmento button{border:0;border-radius:0;padding:8px 13px;font-size:.85rem}
 .segmento button+button{border-left:1.5px solid var(--l2)}
-.segmento button.on{background:var(--t);color:#fff}
+.segmento button.on{background:var(--marino);color:#fff}
 .kpis.cuatro{max-width:820px}
 /* Patrocinadores: el logo en una cajita blanca, como en la web. */
 .logo-patro{display:block;width:96px;height:48px;object-fit:contain;background:#fff;border:1px solid var(--l);border-radius:8px;padding:4px}
@@ -488,7 +495,7 @@ dialog#jug-dlg::backdrop{background:rgba(20,22,26,.45)}
 .mvp-jugadores{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:12px}
 .mvp-chip{position:relative;padding:8px 12px;border-radius:999px;font-weight:600}
 .mvp-chip small{color:var(--t2);font-weight:500}
-.mvp-chip.on,.mvp-chip.on:hover{background:#1b1d22;color:#fff;border-color:#1b1d22}
+.mvp-chip.on,.mvp-chip.on:hover{background:var(--marino);color:#fff;border-color:var(--marino)}
 .mvp-chip.on small{color:#ffe500}
 .mvp-num{display:inline-flex;align-items:center;justify-content:center;width:20px;height:20px;margin-right:6px;border-radius:50%;background:#ffe500;color:#111;font-size:.78rem}
 .mvp-campos,.mvp-nuevo{margin-top:18px;display:grid;gap:8px}
@@ -542,13 +549,13 @@ dialog#jug-dlg::backdrop{background:rgba(20,22,26,.45)}
 .campo{display:block;margin:0 0 18px;border:0;padding:0;min-width:0}
 .campo>span,.campo legend{display:block;font-size:.72rem;font-weight:700;letter-spacing:1px;text-transform:uppercase;color:var(--t3);margin-bottom:6px;padding:0}
 .campo input[type=text],.campo textarea,.programar input{width:100%;padding:10px 12px;border:1.5px solid var(--l2);border-radius:9px;font:inherit;background:var(--bg)}
-.campo input:focus,.campo textarea:focus,.programar input:focus{outline:none;border-color:var(--t);box-shadow:0 0 0 3px rgba(20,22,26,.12)}
+.campo input:focus,.campo textarea:focus,.programar input:focus{outline:none;border-color:var(--marino);box-shadow:0 0 0 3px var(--anillo)}
 .campo textarea{resize:vertical;min-height:220px;line-height:1.5}
 .campo input:disabled,.campo textarea:disabled{background:var(--bg2);color:var(--t2)}
 .segmentos{display:grid;grid-template-columns:auto minmax(0,1fr);gap:8px 14px;align-items:center}
 .segmentos label{font-weight:600}
 .segmentos select{width:100%;padding:9px 10px;border:1.5px solid var(--l2);border-radius:9px;font:inherit;background:var(--bg)}
-.segmentos select:focus{outline:none;border-color:var(--t);box-shadow:0 0 0 3px rgba(20,22,26,.12)}
+.segmentos select:focus{outline:none;border-color:var(--marino);box-shadow:0 0 0 3px var(--anillo)}
 .segmentos select:disabled{background:var(--bg2);color:var(--t2)}
 @container (max-width:520px){ .segmentos{grid-template-columns:minmax(0,1fr);gap:4px} .segmentos select{margin-bottom:8px} }
 .total{margin:6px 0 0;font-size:.85rem;color:var(--t2)}
@@ -575,7 +582,7 @@ dialog#descarga::backdrop{background:rgba(20,22,26,.45)}
 .descarga-que{margin:0 0 18px;color:var(--t3);font-size:.88rem}
 .formatos{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin-bottom:12px}
 .formatos button{padding:14px 8px;border-radius:12px;font-size:1rem;font-weight:700}
-.formatos button:hover{border-color:var(--t);background:var(--bg2)}
+.formatos button:hover{border-color:var(--marino);background:var(--marino-s)}
 #descarga .cancelar{width:100%;border:0;background:none;color:var(--t3)}
 #descarga .cancelar:hover{color:var(--t)}
 @container (min-width:576px){ .kpis.cuatro{grid-template-columns:repeat(4,minmax(0,1fr))} }
