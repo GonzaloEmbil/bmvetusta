@@ -235,14 +235,21 @@ CREATE TABLE IF NOT EXISTS campanas (
   destinatarios  INTEGER NOT NULL DEFAULT 0,
   enviados       INTEGER NOT NULL DEFAULT 0,
   fallidos       INTEGER NOT NULL DEFAULT 0,
-  error          TEXT
+  error          TEXT,
+  adjunto_url    TEXT    NOT NULL DEFAULT '',  -- dirección pública del adjunto (web del club o /adjuntos/ de R2)
+  adjunto_nombre TEXT    NOT NULL DEFAULT '',  -- nombre con el que llega el archivo
+  actualizada    TEXT                          -- ISO UTC: última tanda de una campaña con adjunto
 );
+-- Si la tabla ya existía (21/12/2026):
+--   ALTER TABLE campanas ADD COLUMN adjunto_url TEXT NOT NULL DEFAULT '';
+--   ALTER TABLE campanas ADD COLUMN adjunto_nombre TEXT NOT NULL DEFAULT '';
+--   ALTER TABLE campanas ADD COLUMN actualizada TEXT;
 
 -- Un registro por persona y campaña: a quién salió y si Resend lo aceptó.
 CREATE TABLE IF NOT EXISTS campana_envios (
   campana_id  INTEGER NOT NULL,
   email       TEXT    NOT NULL,
-  estado      TEXT    NOT NULL,                -- enviado | fallido
+  estado      TEXT    NOT NULL,                -- enviado | fallido; con adjunto, antes: pendiente | en curso; omitido si se dio de baja entretanto
   resend_id   TEXT,
   PRIMARY KEY (campana_id, email)
 );

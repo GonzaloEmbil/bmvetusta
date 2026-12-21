@@ -21,7 +21,9 @@
  *   POST /admin/campanas/cancelar     programada → borrador
  *   POST /admin/campanas/borrar       borra un borrador
  *   POST /admin/imagen                sube una imagen a R2
+ *   POST /admin/adjunto               sube un archivo adjunto a R2
  *   GET  /img/:clave                  sirve una imagen (pública: va en correos)
+ *   GET  /adjuntos/:clave             sirve un adjunto (público: Resend lo descarga)
  *   GET/POST /baja                    página y acción de baja (pública)
  */
 
@@ -360,9 +362,59 @@ async function primerDestinatario(env, listas) {
   return gente[0] || { email: '', nombre: '', motivo: 'abonado' };
 }
 
+/** El correo de una persona, listo para Resend. */
+async function correoPara(env, c, p, prueba) {
+  const bajaUrl = await enlaceBaja(env, p.email, c.id || 0);
+  const nombre = nombreSaludo(p);
+  const asunto = personalizar(c.asunto, nombre);
+  const correo = correoCampana({
+    asunto, texto: personalizar(c.texto, nombre), imagenUrl: imagenUrlDe(c.imagen),
+    botonTexto: c.boton_texto, botonUrl: c.boton_url, bajaUrl, prueba, motivo: p.motivo,
+  });
+  return {
+    from: env.CAMPANAS_DE,
+    to: [p.email],
+    subject: (prueba ? '[PRUEBA] ' : '') + asunto,
+    html: correo.html,
+    text: correo.texto,
+    reply_to: env.AVISO_A,
+    // Resend descarga el archivo de su dirección pública en cada envío.
+    ...(c.adjunto_url ? { attachments: [{ path: c.adjunto_url, filename: c.adjunto_nombre || 'adjunto' }] } : {}),
+    // Baja en un clic desde el propio cliente de correo (Gmail, Apple
+    // Mail…). Los grandes proveedores la piden para no tratar el envío
+    // como spam.
+    ...(prueba ? {} : {
+      headers: {
+        'List-Unsubscribe': `<${bajaUrl}>`,
+        'List-Unsubscribe-Post': 'List-Unsubscribe=One-Click',
+      },
+    }),
+  };
+}
+
+/** Un correo suelto (los que llevan adjunto no pueden ir por lotes). */
+async function enviarUno(env, correo, clave) {
+  const r = await fetch('https://api.resend.com/emails', {
+    method: 'POST',
+    headers: {
+      Authorization: `Bearer ${env.RESEND_API_KEY}`,
+      'Content-Type': 'application/json',
+      ...(clave ? { 'Idempotency-Key': clave } : {}),
+    },
+    body: JSON.stringify(correo),
+  });
+  let respuesta = null;
+  try { respuesta = await r.json(); } catch { /* sin cuerpo */ }
+  return {
+    ok: r.ok, status: r.status, id: (respuesta && respuesta.id) || null,
+    error: r.ok ? '' : ((respuesta && (respuesta.message || respuesta.name)) || `Resend ${r.status}`),
+  };
+}
+
 /**
  * Envía una campaña. Con `soloA`, es una prueba: un único correo a esa
- * dirección, con [PRUEBA] en el asunto y sin registrar nada.
+ * dirección, con [PRUEBA] en el asunto y sin registrar nada. Las campañas
+ * con adjunto no pasan por aquí salvo la prueba: van por tandas (ver tanda()).
  */
 async function enviar(env, c, soloA) {
   const listas = JSON.parse(c.listas || '[]');
@@ -374,34 +426,14 @@ async function enviar(env, c, soloA) {
   const resultado = { total: gente.length, enviados: 0, fallidos: 0, error: '' };
   if (!gente.length) return resultado;
 
+  if (soloA && c.adjunto_url) {
+    const r = await enviarUno(env, await correoPara(env, c, gente[0], true));
+    return { ...resultado, enviados: r.ok ? 1 : 0, fallidos: r.ok ? 0 : 1, error: r.error };
+  }
+
   for (let i = 0; i * POR_LOTE < gente.length; i++) {
     const lote = gente.slice(i * POR_LOTE, (i + 1) * POR_LOTE);
-    const correos = await Promise.all(lote.map(async (p) => {
-      const bajaUrl = await enlaceBaja(env, p.email, c.id || 0);
-      const nombre = nombreSaludo(p);
-      const asunto = personalizar(c.asunto, nombre);
-      const correo = correoCampana({
-        asunto, texto: personalizar(c.texto, nombre), imagenUrl: imagenUrlDe(c.imagen),
-        botonTexto: c.boton_texto, botonUrl: c.boton_url, bajaUrl, prueba: !!soloA, motivo: p.motivo,
-      });
-      return {
-        from: env.CAMPANAS_DE,
-        to: [p.email],
-        subject: (soloA ? '[PRUEBA] ' : '') + asunto,
-        html: correo.html,
-        text: correo.texto,
-        reply_to: env.AVISO_A,
-        // Baja en un clic desde el propio cliente de correo (Gmail, Apple
-        // Mail…). Los grandes proveedores la piden para no tratar el envío
-        // como spam.
-        ...(soloA ? {} : {
-          headers: {
-            'List-Unsubscribe': `<${bajaUrl}>`,
-            'List-Unsubscribe-Post': 'List-Unsubscribe=One-Click',
-          },
-        }),
-      };
-    }));
+    const correos = await Promise.all(lote.map((p) => correoPara(env, c, p, !!soloA)));
 
     const r = await fetch('https://api.resend.com/emails/batch', {
       method: 'POST',
@@ -434,8 +466,113 @@ async function enviar(env, c, soloA) {
   return resultado;
 }
 
+// ── Campañas con adjunto ──────────────────────────────────────────────────
+// Resend no acepta adjuntos en el envío por lotes, así que van de uno en
+// uno, a su ritmo (unas dos llamadas por segundo), y por tandas: la primera
+// al pulsar «Enviar» y el resto cada vez que pasa el programador (cada cinco
+// minutos). Así ninguna ejecución del Worker pasa de unas pocas decenas de
+// llamadas. Cada persona tiene su fila en campana_envios, que pasa de
+// «pendiente» a «en curso» (reservada por una tanda) y a «enviado»,
+// «fallido» u «omitido» (se dio de baja entretanto). Si Resend dice que
+// basta por ahora (429: ritmo o cupo diario), lo reservado vuelve a
+// «pendiente» y sigue en la tanda siguiente.
+const POR_TANDA = 20;
+const PAUSA_MS = 600;
+const espera = (ms) => new Promise((r) => setTimeout(r, ms));
+
+/** Apunta a todos los destinatarios como pendientes. */
+async function prepararEnvio(env, c) {
+  const gente = await destinatarios(env, JSON.parse(c.listas || '[]'));
+  for (let i = 0; i < gente.length; i += 100) {
+    await env.DB.batch(gente.slice(i, i + 100).map((p) => env.DB.prepare(
+      `INSERT OR IGNORE INTO campana_envios (campana_id, email, estado) VALUES (?,?,'pendiente')`
+    ).bind(c.id, p.email)));
+  }
+  await env.DB.prepare('UPDATE campanas SET destinatarios = ?, actualizada = ? WHERE id = ?')
+    .bind(gente.length, ahora(), c.id).run();
+  return gente.length;
+}
+
+async function cuentas(env, id) {
+  const { results } = await env.DB.prepare(
+    'SELECT estado, COUNT(*) AS n FROM campana_envios WHERE campana_id = ? GROUP BY estado'
+  ).bind(id).all();
+  const n = {};
+  for (const r of results || []) n[r.estado] = r.n;
+  return n;
+}
+
+/** Envía la siguiente tanda de una campaña con adjunto y, si era la última, la cierra. */
+async function tanda(env, c) {
+  // Lo que una tanda dejó a medias (el Worker se cortó) vuelve a la cola
+  // pasados veinte minutos; la clave de idempotencia evita que Resend lo
+  // mande dos veces.
+  if (c.actualizada && Date.now() - new Date(c.actualizada).getTime() > 20 * 60e3) {
+    await env.DB.prepare(`UPDATE campana_envios SET estado = 'pendiente' WHERE campana_id = ? AND estado = 'en curso'`).bind(c.id).run();
+  }
+  await env.DB.prepare('UPDATE campanas SET actualizada = ? WHERE id = ?').bind(ahora(), c.id).run();
+  // Reserva atómica: si otra tanda corre a la vez, no coge las mismas filas.
+  const { results: reservadas } = await env.DB.prepare(
+    `UPDATE campana_envios SET estado = 'en curso'
+      WHERE rowid IN (SELECT rowid FROM campana_envios WHERE campana_id = ? AND estado = 'pendiente' LIMIT ?)
+      RETURNING email`
+  ).bind(c.id, POR_TANDA).all();
+  let error = '';
+  if ((reservadas || []).length) {
+    const gente = new Map((await destinatarios(env, JSON.parse(c.listas || '[]'))).map((p) => [p.email, p]));
+    const pendientes = reservadas.map((r) => r.email);
+    // Lo que pasa con cada uno se guarda al final, todo en una sentencia: el
+    // plan gratuito sólo admite unas pocas decenas de consultas por ejecución.
+    const hechos = [];
+    let enviadosYa = 0;
+    for (let i = 0; i < pendientes.length; i++) {
+      const email = pendientes[i];
+      const p = gente.get(email);
+      if (!p) { hechos.push({ m: email, e: 'omitido', id: null }); continue; }
+      if (enviadosYa++) await espera(PAUSA_MS);
+      const r = await enviarUno(env, await correoPara(env, c, p, false), `campana-${c.id}-${email}`);
+      if (r.status === 429) {
+        // Lo que queda de la tanda vuelve a la cola.
+        error = r.error;
+        for (const e of pendientes.slice(i)) hechos.push({ m: e, e: 'pendiente', id: null });
+        break;
+      }
+      if (!r.ok) { error = r.error; console.warn('campaña', c.id, email, r.status, r.error); }
+      hechos.push({ m: email, e: r.ok ? 'enviado' : 'fallido', id: r.id });
+    }
+    await env.DB.prepare(
+      `UPDATE campana_envios SET estado = j.value ->> 'e', resend_id = j.value ->> 'id'
+         FROM json_each(?) AS j
+        WHERE campana_envios.campana_id = ? AND campana_envios.email = j.value ->> 'm'`
+    ).bind(JSON.stringify(hechos), c.id).run();
+  }
+  const n = await cuentas(env, c.id);
+  const enviados = n.enviado || 0, fallidos = n.fallido || 0, quedan = (n.pendiente || 0) + (n['en curso'] || 0);
+  if (quedan) {
+    await env.DB.prepare('UPDATE campanas SET enviados = ?, fallidos = ?, error = ?, actualizada = ? WHERE id = ?')
+      .bind(enviados, fallidos, error || null, ahora(), c.id).run();
+  } else {
+    const total = enviados + fallidos + (n.omitido || 0);
+    await env.DB.prepare(
+      `UPDATE campanas SET estado = ?, enviada = ?, enviados = ?, fallidos = ?, error = ?, actualizada = ? WHERE id = ?`
+    ).bind(enviados ? 'enviada' : 'error', ahora(), enviados, fallidos,
+      error || (total ? null : 'No hay destinatarios'), ahora(), c.id).run();
+  }
+  return { total: c.destinatarios || enviados + fallidos + quedan, enviados, fallidos, pendientes: quedan, error, estado: quedan ? 'enviando' : (enviados ? 'enviada' : 'error') };
+}
+
 /** Envía una campaña ya reservada (estado «enviando») y guarda el resultado. */
 async function enviarYRegistrar(env, c) {
+  if (c.adjunto_url) {
+    try {
+      const total = await prepararEnvio(env, c);
+      return await tanda(env, { ...c, destinatarios: total, actualizada: null });
+    } catch (err) {
+      const error = String(err && err.message || err);
+      await env.DB.prepare('UPDATE campanas SET error = ? WHERE id = ?').bind(error, c.id).run();
+      return { total: 0, enviados: 0, fallidos: 0, pendientes: 0, error, estado: 'enviando' };
+    }
+  }
   let res;
   try {
     res = await enviar(env, c);
@@ -469,8 +606,25 @@ export async function campanasProgramadas(env) {
   const { results } = await env.DB.prepare(
     `SELECT * FROM campanas WHERE estado = 'programada' AND programada <= ? ORDER BY programada`
   ).bind(ahora()).all();
+  let arrancadaConAdjunto = false;
   for (const c of results || []) {
-    if (await reservar(env, c.id, ['programada'])) await enviarYRegistrar(env, c);
+    // Las que llevan adjunto arrancan de una en una: la siguiente espera a la próxima pasada.
+    if (c.adjunto_url && arrancadaConAdjunto) continue;
+    if (await reservar(env, c.id, ['programada'])) {
+      if (c.adjunto_url) arrancadaConAdjunto = true;
+      await enviarYRegistrar(env, c);
+    }
+  }
+  // Las campañas con adjunto que siguen saliendo: una tanda más cada vez.
+  const { results: enCurso } = await env.DB.prepare(
+    `SELECT * FROM campanas WHERE estado = 'enviando' AND adjunto_url <> '' ORDER BY id`
+  ).all();
+  // Una sola por pasada, la más antigua, y ninguna si en esta pasada ya ha
+  // arrancado otra con adjunto: cada tanda gasta casi todo el cupo de
+  // llamadas de una ejecución.
+  if (!arrancadaConAdjunto && enCurso && enCurso.length) {
+    const c = enCurso[0];
+    try { await tanda(env, c); } catch (err) { console.warn('tanda', c.id, String(err && err.message || err)); }
   }
 }
 
@@ -478,11 +632,43 @@ export async function campanasProgramadas(env) {
 
 const CLAVE_IMAGEN = /^campanas\/[0-9a-f-]{36}\.(png|jpg|webp|gif)$/;
 
+// Adjuntos: uno por campaña. O un archivo de la web pública del club (los de
+// esta lista), o uno subido al almacén (R2), servido en /adjuntos/.
+export const ADJUNTOS_WEB = [
+  { url: 'https://balonmanovetusta.com/dossier/Dossier-BM-Vetusta-2026-2027.pdf', nombre: 'Dossier-BM-Vetusta-2026-2027.pdf', titulo: 'Dossier de patrocinio 2026/2027' },
+  { url: 'https://balonmanovetusta.com/dossier/Dossier-IV-Torneo-BM-Vetusta-2027.pdf', nombre: 'Dossier-IV-Torneo-BM-Vetusta-2027.pdf', titulo: 'Dossier del IV Torneo' },
+];
+const TIPOS_ADJUNTO = {
+  'application/pdf': 'pdf', 'image/png': 'png', 'image/jpeg': 'jpg',
+  'application/vnd.openxmlformats-officedocument.wordprocessingml.document': 'docx',
+  'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet': 'xlsx',
+  'application/vnd.openxmlformats-officedocument.presentationml.presentation': 'pptx',
+};
+const CLAVE_ADJUNTO = /^adjuntos\/[0-9a-f-]{36}\.(pdf|png|jpg|docx|xlsx|pptx)$/;
+const MAX_ADJUNTO = 10 * 1024 * 1024;
+
+// Un nombre de archivo sin rutas ni caracteres raros, con su extensión.
+function nombreArchivo(n, ext) {
+  let s = String(n || '').normalize('NFC').replace(/[\\/:*?"<>|\u0000-\u001f]+/g, ' ').replace(/\s+/g, ' ').replace(/^[\s.]+/, '').trim().slice(0, 120);
+  if (!s) s = 'adjunto';
+  if (ext && !s.toLowerCase().endsWith('.' + ext)) s += '.' + ext;
+  return s;
+}
+
+function adjuntoValido(url, nombre) {
+  const web = ADJUNTOS_WEB.find((a) => a.url === url);
+  if (web) return { adjunto_url: web.url, adjunto_nombre: web.nombre };
+  const m = /^https:\/\/altas\.balonmanovetusta\.com\/(adjuntos\/[0-9a-f-]{36}\.(pdf|png|jpg|docx|xlsx|pptx))$/.exec(String(url || ''));
+  if (m && CLAVE_ADJUNTO.test(m[1])) return { adjunto_url: m[0], adjunto_nombre: nombreArchivo(nombre, m[2]) };
+  return { adjunto_url: '', adjunto_nombre: '' };
+}
+
 function campos(d) {
   const c = {
     asunto: texto(d.asunto, 150),
     texto: texto(d.texto, 20000),
     imagen: CLAVE_IMAGEN.test(String(d.imagen || '')) ? d.imagen : '',
+    ...adjuntoValido(d.adjunto_url, d.adjunto_nombre),
     boton_texto: texto(d.boton_texto, 40),
     boton_url: texto(d.boton_url, 500),
     // Un segmento por grupo: «todos» y «los que no han renovado» de la misma
@@ -531,6 +717,7 @@ export async function rutasCampanas(request, env, url, correo) {
       segmentos: await segmentos(env),
       nombresListas: LISTAS,
       imagenes: !!env.IMAGENES,
+      adjuntosWeb: ADJUNTOS_WEB.map(({ url, titulo }) => ({ url, titulo })),
       listoParaEnviar: !!(env.RESEND_API_KEY && env.CLAVE_BAJAS && env.CAMPANAS_DE),
     });
   }
@@ -561,16 +748,17 @@ export async function rutasCampanas(request, env, url, correo) {
     if (id) {
       // Sólo se editan borradores: lo programado o enviado queda fijado.
       const r = await env.DB.prepare(
-        `UPDATE campanas SET asunto = ?, texto = ?, imagen = ?, boton_texto = ?, boton_url = ?, listas = ?
+        `UPDATE campanas SET asunto = ?, texto = ?, imagen = ?, boton_texto = ?, boton_url = ?, listas = ?,
+                adjunto_url = ?, adjunto_nombre = ?
           WHERE id = ? AND estado = 'borrador'`
-      ).bind(c.asunto, c.texto, c.imagen, c.boton_texto, c.boton_url, c.listas, id).run();
+      ).bind(c.asunto, c.texto, c.imagen, c.boton_texto, c.boton_url, c.listas, c.adjunto_url, c.adjunto_nombre, id).run();
       if (r.meta.changes !== 1) return json({ ok: false, error: 'no_editable' }, 409);
       return json({ ok: true, id });
     }
     const r = await env.DB.prepare(
-      `INSERT INTO campanas (creada, autor, asunto, texto, imagen, boton_texto, boton_url, listas)
-       VALUES (?,?,?,?,?,?,?,?)`
-    ).bind(ahora(), correo, c.asunto, c.texto, c.imagen, c.boton_texto, c.boton_url, c.listas).run();
+      `INSERT INTO campanas (creada, autor, asunto, texto, imagen, boton_texto, boton_url, listas, adjunto_url, adjunto_nombre)
+       VALUES (?,?,?,?,?,?,?,?,?,?)`
+    ).bind(ahora(), correo, c.asunto, c.texto, c.imagen, c.boton_texto, c.boton_url, c.listas, c.adjunto_url, c.adjunto_nombre).run();
     return json({ ok: true, id: r.meta.last_row_id });
   }
 
@@ -584,6 +772,23 @@ export async function rutasCampanas(request, env, url, correo) {
     const clave = `campanas/${crypto.randomUUID()}.${tipos[tipo]}`;
     await env.IMAGENES.put(clave, datos, { httpMetadata: { contentType: tipo } });
     return json({ ok: true, clave, url: imagenUrlDe(clave) });
+  }
+
+  if (p === '/admin/adjunto') {
+    if (!env.IMAGENES) return json({ ok: false, error: 'sin_almacen' }, 503);
+    const tipo = (request.headers.get('Content-Type') || '').split(';')[0].trim();
+    const ext = TIPOS_ADJUNTO[tipo];
+    if (!ext) return json({ ok: false, error: 'tipo' }, 415);
+    const datos = await request.arrayBuffer();
+    if (!datos.byteLength || datos.byteLength > MAX_ADJUNTO) return json({ ok: false, error: 'tamano' }, 413);
+    let nombre = '';
+    try { nombre = decodeURIComponent(request.headers.get('X-Nombre') || ''); } catch { /* nombre raro: se usa el genérico */ }
+    nombre = nombreArchivo(nombre, ext);
+    const clave = `adjuntos/${crypto.randomUUID()}.${ext}`;
+    await env.IMAGENES.put(clave, datos, {
+      httpMetadata: { contentType: tipo, contentDisposition: `attachment; filename*=UTF-8''${encodeURIComponent(nombre)}` },
+    });
+    return json({ ok: true, url: `${PUBLICO}/${clave}`, nombre });
   }
 
   // El resto actúa sobre una campaña existente. Cualquier otra ruta se deja
@@ -610,7 +815,7 @@ export async function rutasCampanas(request, env, url, correo) {
     if (f.length) return json({ ok: false, error: 'incompleta', faltas: f }, 422);
     if (!(await reservar(env, id, ['borrador']))) return json({ ok: false, error: 'no_editable' }, 409);
     const res = await enviarYRegistrar(env, c);
-    return json({ ok: res.enviados > 0, ...res });
+    return json({ ok: res.enviados > 0 || res.estado === 'enviando', ...res });
   }
 
   if (p === '/admin/campanas/programar') {
@@ -677,6 +882,22 @@ export async function rutasPublicas(request, env, url) {
         // La clave es aleatoria y no se reutiliza: se puede guardar para siempre.
         'Cache-Control': 'public, max-age=31536000, immutable',
         'X-Content-Type-Options': 'nosniff',
+      },
+    });
+  }
+
+  const a = /^\/(adjuntos\/[^/]+)$/.exec(url.pathname);
+  if (a && request.method === 'GET') {
+    if (!env.IMAGENES || !CLAVE_ADJUNTO.test(a[1])) return new Response('No encontrado', { status: 404 });
+    const obj = await env.IMAGENES.get(a[1]);
+    if (!obj) return new Response('No encontrado', { status: 404 });
+    return new Response(obj.body, {
+      headers: {
+        'Content-Type': (obj.httpMetadata && obj.httpMetadata.contentType) || 'application/octet-stream',
+        'Content-Disposition': (obj.httpMetadata && obj.httpMetadata.contentDisposition) || 'attachment',
+        'Cache-Control': 'public, max-age=31536000, immutable',
+        'X-Content-Type-Options': 'nosniff',
+        'X-Robots-Tag': 'noindex',
       },
     });
   }

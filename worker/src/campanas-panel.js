@@ -18,7 +18,7 @@ export const CAMPANAS_JS = String.raw`
   var ESTADOS = {
     borrador:   { chip: 'borr', texto: 'Borrador' },
     programada: { chip: 'prog', texto: 'Programada' },
-    enviando:   { chip: 'prog', texto: 'Enviando…' },
+    enviando:   { chip: 'prog', texto: 'Enviando…' },  // con adjunto, por tandas
     enviada:    { chip: 'si',   texto: 'Enviada' },
     error:      { chip: 'no',   texto: 'Error' }
   };
@@ -50,6 +50,7 @@ export const CAMPANAS_JS = String.raw`
       m.textContent = ''; m.className = 'msg';
       pintarCampanas();
       pintarListas();
+      if (editando) pintarAdjunto();   // el editor pudo abrirse antes de tener la lista de adjuntos
       return true;
     }).catch(function(){ m.className = 'msg bad'; m.textContent = 'No se han podido cargar las campañas.'; return false; });
   }
@@ -59,7 +60,7 @@ export const CAMPANAS_JS = String.raw`
       var e = ESTADOS[c.estado] || ESTADOS.borrador;
       var cuando = c.estado === 'programada' ? fechaHora(c.programada)
         : (c.enviada ? fechaHora(c.enviada) : fechaHora(c.creada));
-      var enviada = c.estado === 'enviada' || c.estado === 'error';
+      var enviada = c.estado === 'enviada' || c.estado === 'error' || (c.estado === 'enviando' && c.enviados);
       var cifra = function(n){ return enviada ? esc(n) : '<span class="vacio">—</span>'; };
       return '<tr class="fila-campana" data-campana="' + c.id + '">' +
         '<td data-k="Fecha">' + esc(cuando) + '</td>' +
@@ -136,6 +137,7 @@ export const CAMPANAS_JS = String.raw`
       id: null, estado: 'borrador',
       asunto: base ? base.asunto : '', texto: base ? base.texto : '', imagen: base ? base.imagen : '',
       boton_texto: base ? base.boton_texto : '', boton_url: base ? base.boton_url : '',
+      adjunto_url: base ? base.adjunto_url || '' : '', adjunto_nombre: base ? base.adjunto_nombre || '' : '',
       listas: base ? base.listas : '["actuales","anteriores","otros"]'
     };
     llenarFormulario();
@@ -161,6 +163,7 @@ export const CAMPANAS_JS = String.raw`
       $('c-seg-' + g).value = ls.filter(function(l){ return l.split('_')[0] === g; })[0] || '';
     });
     pintarImagen();
+    pintarAdjunto();
     ['c-asunto','c-texto','c-boton-texto','c-boton-url','c-seg-actuales','c-seg-anteriores','c-seg-otros','c-seg-candidatos'].forEach(function(i){ $(i).disabled = !ed; });
     document.querySelectorAll('[data-formato-texto]').forEach(function(b){ b.disabled = !ed; });
 
@@ -177,7 +180,9 @@ export const CAMPANAS_JS = String.raw`
 
     var aviso = '';
     if (est === 'programada') aviso = 'Programada para el ' + fechaHora(c.programada) + '. Para cambiar algo, cancela la programación.';
-    else if (est === 'enviando') aviso = 'Se está enviando ahora mismo.';
+    else if (est === 'enviando') aviso = c.adjunto_url
+      ? 'Enviando con adjunto, de uno en uno: van ' + (c.enviados || 0) + ' de ' + c.destinatarios + '. El resto sale en tandas cada 5 minutos, aunque cierres el panel.'
+      : 'Se está enviando ahora mismo.';
     else if (est === 'enviada') aviso = 'Enviada el ' + fechaHora(c.enviada) + ' a ' + c.enviados + ' de ' + c.destinatarios + ' personas.' +
       (c.fallidos ? ' Fallaron ' + c.fallidos + '.' : '');
     else if (est === 'error') aviso = 'No se pudo enviar' + (c.error ? ': ' + c.error : '.');
@@ -192,6 +197,7 @@ export const CAMPANAS_JS = String.raw`
     var ls = marcadas();
     return {
       id: editando.id, asunto: $('c-asunto').value, texto: $('c-texto').value, imagen: editando.imagen || '',
+      adjunto_url: editando.adjunto_url || '', adjunto_nombre: editando.adjunto_nombre || '',
       boton_texto: $('c-boton-texto').value, boton_url: $('c-boton-url').value, listas: ls
     };
   }
@@ -259,10 +265,14 @@ export const CAMPANAS_JS = String.raw`
   $('c-enviar').addEventListener('click', function(){
     var n = totalMarcado();
     if (!n) { mensaje('Elige a quién se envía.', true); return; }
-    if (!confirm('Se enviará a ' + n + (n === 1 ? ' persona' : ' personas') + '. ¿Enviar ahora?')) return;
+    var conAdjunto = !!editando.adjunto_url;
+    if (!confirm('Se enviará a ' + n + (n === 1 ? ' persona' : ' personas') + '.' +
+      (conAdjunto && n > 20 ? ' Con adjunto los correos salen de uno en uno, unos 20 cada 5 minutos: tardará cerca de ' + Math.ceil(n / 20) * 5 + ' minutos.' : '') +
+      ' ¿Enviar ahora?')) return;
     var b = this; ocupado(b, true); mensaje('Enviando…');
     guardar().then(function(id){ return post('/admin/campanas/enviar', { id: id }); }).then(function(j){
       if (!j.ok && !j.enviados) throw new Error(j.error && j.error !== 'incompleta' && j.error !== 'no_editable' && j.error !== 'sin_configurar' ? 'No se pudo enviar: ' + j.error : explicar(j));
+      if (j.estado === 'enviando') return trasEnviar('Enviados ' + j.enviados + ' de ' + j.total + '. El resto sale en tandas cada 5 minutos; puedes cerrar el panel.' + (j.error ? ' Último aviso de Resend: ' + j.error : ''));
       return trasEnviar('Enviada a ' + j.enviados + ' de ' + j.total + ' personas.' + (j.fallidos ? ' Fallaron ' + j.fallidos + '.' : ''));
     }).catch(function(e){ mensaje(e.message, true); }).then(function(){ ocupado(b, false); });
   });
@@ -360,6 +370,51 @@ export const CAMPANAS_JS = String.raw`
       if (!url || !/^(https?:\/\/|mailto:)\S+$/.test(url)) return;
       envolver('[', '](' + url + ')', 'texto del enlace');
     });
+  });
+
+  // ── Adjunto ───────────────────────────────────────────────────────────────
+  // Uno por campaña: un archivo de la web del club (los dossiers) o uno
+  // subido, si el almacén (R2) está activado. El servidor sólo acepta esos.
+  var SUBIDO = 'subido';
+  function pintarAdjunto(){
+    var sel = $('c-adjunto'), web = (infoCampanas && infoCampanas.adjuntosWeb) || [];
+    var url = (editando && editando.adjunto_url) || '';
+    var esWeb = web.some(function(a){ return a.url === url; });
+    sel.innerHTML = '<option value="">Sin adjunto</option>' + web.map(function(a){
+      return '<option value="' + esc(a.url) + '">' + esc(a.titulo) + ' (de la web)</option>';
+    }).join('') + (url && !esWeb ? '<option value="' + SUBIDO + '">' + esc(editando.adjunto_nombre || 'Archivo subido') + '</option>' : '');
+    sel.value = url ? (esWeb ? url : SUBIDO) : '';
+    var ed = editable(), almacen = !!(infoCampanas && infoCampanas.imagenes);
+    sel.disabled = !ed;
+    $('c-adjunto-subir').disabled = !ed || !almacen;
+    $('c-adjunto-nota').textContent = url ? 'Con adjunto los correos salen de uno en uno: unos 20 cada 5 minutos.'
+      : (!almacen && ed ? 'Para subir archivos propios falta activar el almacén de archivos (R2); los de la web sí se pueden adjuntar.' : '');
+    $('c-previa-adjunto').hidden = !url;
+    $('c-previa-adjunto').textContent = url ? '📎 ' + (editando.adjunto_nombre || 'Adjunto') : '';
+  }
+  $('c-adjunto').addEventListener('change', function(){
+    var v = this.value, web = (infoCampanas && infoCampanas.adjuntosWeb) || [];
+    if (v === SUBIDO) return;
+    var a = web.filter(function(x){ return x.url === v; })[0];
+    editando.adjunto_url = a ? a.url : '';
+    editando.adjunto_nombre = a ? decodeURIComponent(a.url.split('/').pop()) : '';
+    pintarAdjunto();
+  });
+  $('c-adjunto-subir').addEventListener('click', function(){ $('c-adjunto-archivo').click(); });
+  $('c-adjunto-archivo').addEventListener('change', function(){
+    var f = this.files && this.files[0];
+    this.value = '';
+    if (!f) return;
+    if (f.size > 10 * 1024 * 1024) { mensaje('El archivo pesa más de 10 MB.', true); return; }
+    var tipo = f.type || ({ pdf: 'application/pdf', png: 'image/png', jpg: 'image/jpeg', jpeg: 'image/jpeg' })[(f.name.split('.').pop() || '').toLowerCase()] || '';
+    mensaje('Subiendo el archivo…');
+    api('/admin/adjunto', { method: 'POST', headers: { 'Content-Type': tipo, 'X-Nombre': encodeURIComponent(f.name) }, body: f })
+      .then(function(r){ return r.json(); }).then(function(j){
+        if (!j.ok) throw new Error(j.error === 'tipo' ? 'Sólo se admiten PDF, PNG, JPG, Word, Excel o PowerPoint.'
+          : j.error === 'tamano' ? 'El archivo pesa más de 10 MB.' : j.error === 'sin_almacen' ? 'Falta activar el almacén de archivos (R2).' : 'No se ha podido subir el archivo.');
+        editando.adjunto_url = j.url; editando.adjunto_nombre = j.nombre;
+        pintarAdjunto(); mensaje('Archivo subido. Se guarda con la campaña.');
+      }).catch(function(e){ mensaje(e.message, true); });
   });
 
   // ── Vista previa ──────────────────────────────────────────────────────────

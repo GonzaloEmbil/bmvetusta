@@ -158,6 +158,36 @@ Por eso:
   se cambia por el nombre de la empresa.
 - La lista nunca viene marcada por defecto en una campaña nueva.
 
+### Adjuntos en las campañas
+
+Cada campaña puede llevar **un archivo adjunto** (campo «Adjunto» del editor):
+
+- **Los dossiers de la web** (`ADJUNTOS_WEB` en `src/campanas.js`): el de
+  patrocinio y el del torneo. Siempre disponibles.
+- **Un archivo propio** (PDF, PNG, JPG, Word, Excel o PowerPoint, hasta
+  10 MB) con «Subir archivo». Se guarda en el mismo almacén R2 que las
+  imágenes (`IMAGENES`) y se sirve en `altas.balonmanovetusta.com/adjuntos/`.
+  **Mientras no haya un bucket R2 enlazado como `IMAGENES` en
+  `wrangler.toml`, el botón sale desactivado** y sólo se pueden adjuntar los
+  de la web.
+
+El servidor sólo acepta esas direcciones. Resend descarga el archivo de su
+dirección pública en cada envío, así que **no hay que borrarlo ni moverlo**
+mientras la campaña esté saliendo.
+
+Resend **no admite adjuntos en el envío por lotes**, así que una campaña con
+adjunto sale **de uno en uno y por tandas**: 20 correos al pulsar «Enviar» y
+otros 20 cada vez que pasa el programador (cada 5 minutos), aunque se cierre
+el panel. Mientras tanto la campaña está en «Enviando…» con la cuenta de
+enviados. Cada destinatario tiene su fila en `campana_envios` (`pendiente`,
+`en curso`, `enviado`, `fallido` u `omitido` si se dio de baja entretanto), y
+cada correo lleva una clave de idempotencia, así que un corte o un reintento
+no manda nada dos veces. Si Resend responde 429 (ritmo o **cupo diario: 100
+correos en el plan gratuito**), lo pendiente espera a la tanda siguiente; con
+el cupo agotado la campaña sigue sola al día siguiente.
+
+La prueba («Enviarme una prueba») lleva el adjunto igual.
+
 ## Inscripción al torneo
 
 El formulario de `https://balonmanovetusta.com/torneo/` (`torneo/inscripcion.js`)

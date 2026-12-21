@@ -657,6 +657,9 @@ dialog#eq-dlg::backdrop{background:rgba(20,22,26,.45)}
 .aviso{background:#fff8d6;border:1px solid #eadb85;border-radius:10px;padding:10px 14px;font-size:.9rem;margin:0 0 18px}
 .imagen-caja{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
 .imagen-caja img{height:56px;border-radius:8px;border:1px solid var(--l)}
+.imagen-caja select{flex:1 1 220px;min-width:0;padding:9px 10px;border:1.5px solid var(--l2);border-radius:9px;font:inherit;background:var(--bg)}
+.adjunto-nota{margin:6px 0 0}.adjunto-nota:empty{display:none}
+.previa-adjunto{margin:-4px 0 10px;font-size:.85rem;font-weight:600;color:var(--t2)}
 /* Formulario y vista previa, uno al lado del otro sólo si caben los dos. */
 @container (max-width:900px){ .editor{grid-template-columns:minmax(0,1fr)} .editor-previa{position:static} }
 dialog#descarga{border:0;border-radius:16px;padding:0;width:min(92vw,420px);color:var(--t);box-shadow:0 24px 64px rgba(0,0,0,.28)}
@@ -1201,6 +1204,16 @@ dialog#descarga::backdrop{background:rgba(20,22,26,.45)}
           </div>
         </div>
         <div class="campo">
+          <span>Adjunto (opcional)</span>
+          <!-- Las opciones de la web del club las pone el script. -->
+          <div class="imagen-caja">
+            <select id="c-adjunto"><option value="">Sin adjunto</option></select>
+            <button type="button" id="c-adjunto-subir">Subir archivo</button>
+            <input type="file" id="c-adjunto-archivo" accept=".pdf,.png,.jpg,.jpeg,.docx,.xlsx,.pptx" hidden>
+          </div>
+          <p class="nota adjunto-nota" id="c-adjunto-nota"></p>
+        </div>
+        <div class="campo">
           <span>Texto</span>
           <div class="herramientas">
             <button type="button" data-formato-texto="negrita" title="Negrita"><b>B</b></button>
@@ -1234,6 +1247,7 @@ dialog#descarga::backdrop{background:rgba(20,22,26,.45)}
       </div>
       <div class="editor-previa">
         <p class="previa-asunto" id="c-previa-asunto"></p>
+        <p class="previa-adjunto" id="c-previa-adjunto" hidden></p>
         <div class="previa" id="c-previa"></div>
       </div>
     </div>
