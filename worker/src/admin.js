@@ -22,6 +22,7 @@ import { CAMPANAS_JS } from './campanas-panel.js';
 import { PROSPECTOS_JS } from './prospectos-panel.js';
 import { CLUBES_JS } from './clubes-panel.js';
 import { JUGADORES_JS } from './jugadores-panel.js';
+import { INICIO_JS } from './inicio-panel.js';
 import { RESULTADOS_JS } from './resultados-panel.js';
 import { GRAFICA_JS } from './grafica-panel.js';
 import { MVP_JS } from './mvp-panel.js';
@@ -397,6 +398,30 @@ dialog#club-dlg::backdrop{background:rgba(20,22,26,.45)}
 #club-dlg .rejilla textarea{min-height:90px}
 #club-dlg .acciones{justify-content:flex-end;align-items:center}
 @media (max-width:560px){ #club-datos{grid-template-columns:minmax(0,1fr)} #club-datos dd{margin-bottom:6px} }
+/* Inicio */
+a.marca{color:inherit;text-decoration:none}
+a.marca:hover span{text-decoration:underline;text-underline-offset:3px}
+a.marca[aria-current] span{color:var(--t)}
+.inicio-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px}
+@media (max-width:1100px){ .inicio-grid{grid-template-columns:repeat(2,minmax(0,1fr))} }
+@media (max-width:700px){ .inicio-grid{grid-template-columns:minmax(0,1fr)} }
+.ini-tarjeta{border:1px solid var(--l);border-radius:14px;padding:18px 18px 12px;background:var(--bg);min-width:0}
+.ini-tarjeta h2{margin:0;font-size:.78rem;font-weight:800;letter-spacing:.06em;text-transform:uppercase;color:var(--t3)}
+.ini-cifra{display:flex;align-items:baseline;gap:10px;flex-wrap:wrap;margin:6px 0 10px}
+.ini-cifra .cifra-grande{font-size:2.1rem;line-height:1;font-weight:800;letter-spacing:-.02em;color:var(--t)}
+.ini-cifra .delta{font-size:.84rem;color:var(--t2)}
+.ini-graf{display:block;width:100%;height:auto}
+.ini-graf .rejilla{stroke:var(--l);stroke-width:1}
+.ini-graf .base{stroke:var(--l2);stroke-width:1}
+.ini-graf .eje{font-size:11.5px;fill:var(--t3)}
+.ini-graf .cifra-col{font-size:11.5px;font-weight:800;fill:var(--t)}
+.ini-graf .zona{cursor:default}
+.ini-nota{margin:6px 0 0;font-size:.78rem;color:var(--t3)}
+.ini-datos{margin-top:16px}
+.ini-datos summary{cursor:pointer;font-size:.86rem;font-weight:700;color:var(--t2);padding:6px 0}
+.ini-datos .tabla-wrap{margin-top:8px;max-width:560px}
+.ini-datos .cifra{text-align:right;font-variant-numeric:tabular-nums}
+.ini-tip{position:fixed;z-index:50;pointer-events:none;padding:6px 10px;border-radius:8px;background:var(--t);color:#fff;font-size:.8rem;font-weight:700;white-space:nowrap;box-shadow:0 6px 18px rgba(0,0,0,.18)}
 /* Jugadores */
 .fila-jug{cursor:pointer}
 #vista-jugadores td{vertical-align:top}
@@ -588,18 +613,28 @@ dialog#descarga::backdrop{background:rgba(20,22,26,.45)}
 <div id="panel" hidden>
   <div class="cuerpo">
   <aside class="lateral" id="lateral">
-    <div class="marca">
+    <a class="marca" id="tab-inicio" href="./" title="Inicio">
       <img class="escudo" src="${ESCUDO}" alt="Balonmano Vetusta" width="40" height="40">
       <span>Área privada</span>
-    </div>
+    </a>
     <nav aria-label="Secciones">
+      <!-- Sólo tras Access: la mayoría de los jugadores son menores. -->
+      <div class="grupo">
+      <button class="seccion" data-ir="jugadores">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20.4 6.6 16 3a4 4 0 0 1-8 0L3.6 6.6a1 1 0 0 0-.2 1.3l1.6 2.6a1 1 0 0 0 1.3.4L8 10v10a1 1 0 0 0 1 1h6a1 1 0 0 0 1-1V10l1.7.9a1 1 0 0 0 1.3-.4l1.6-2.6a1 1 0 0 0-.2-1.3z"/></svg>
+        Jugadores
+      </button>
+      <div class="subs">
+        <button class="sub" id="tab-jugadores" data-vista="jugadores" aria-controls="vista-jugadores">Plantillas</button>
+      </div>
+      </div>
       <div class="grupo">
       <button class="seccion" data-ir="actual">
         <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>
         Abonados
       </button>
       <div class="subs">
-        <button class="sub" id="tab-actual" data-vista="actual" aria-controls="vista-actual" aria-current="page">2026/2027</button>
+        <button class="sub" id="tab-actual" data-vista="actual" aria-controls="vista-actual">2026/2027</button>
         <button class="sub" id="tab-anterior" data-vista="anterior" aria-controls="vista-anterior">2025/2026</button>
       </div>
       </div>
@@ -634,16 +669,6 @@ dialog#descarga::backdrop{background:rgba(20,22,26,.45)}
         <button class="sub" id="tab-clubes" data-vista="clubes" aria-controls="vista-clubes">Clubes</button>
       </div>
       </div>
-      <!-- Sólo tras Access: la mayoría de los jugadores son menores. -->
-      <div class="grupo">
-      <button class="seccion" data-ir="jugadores">
-        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20.4 6.6 16 3a4 4 0 0 1-8 0L3.6 6.6a1 1 0 0 0-.2 1.3l1.6 2.6a1 1 0 0 0 1.3.4L8 10v10a1 1 0 0 0 1 1h6a1 1 0 0 0 1-1V10l1.7.9a1 1 0 0 0 1.3-.4l1.6-2.6a1 1 0 0 0-.2-1.3z"/></svg>
-        Jugadores
-      </button>
-      <div class="subs">
-        <button class="sub" id="tab-jugadores" data-vista="jugadores" aria-controls="vista-jugadores">Plantillas</button>
-      </div>
-      </div>
       <div class="grupo" id="sec-resultados">
       <button class="seccion" data-ir="resultados">
         <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><path d="m8.6 13.5 6.8 4M15.4 6.5l-6.8 4"/></svg>
@@ -675,10 +700,42 @@ dialog#descarga::backdrop{background:rgba(20,22,26,.45)}
     <button id="menu" aria-label="Abrir el menú" aria-controls="lateral" aria-expanded="false">
       <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h16"/></svg>
     </button>
-    <h1 id="titulo">Abonados 2026/2027</h1>
+    <h1 id="titulo">Inicio</h1>
   </header>
   <main>
-  <section id="vista-actual" aria-label="Abonados 2026/2027">
+  <!-- Inicio: evolución por temporada de jugadores, equipos y abonados. -->
+  <section id="vista-inicio" aria-label="Inicio">
+    <div class="inicio-grid">
+      <section class="ini-tarjeta" id="ini-jugadores" aria-labelledby="ini-jugadores-t">
+        <h2 id="ini-jugadores-t">Jugadores</h2>
+        <div class="ini-cifra"><b class="cifra-grande">—</b><span class="delta"></span></div>
+        <svg class="ini-graf" role="img" aria-label="Jugadores por temporada"></svg>
+        <p class="ini-nota">Jugadores con ficha en algún equipo del club.</p>
+      </section>
+      <section class="ini-tarjeta" id="ini-equipos" aria-labelledby="ini-equipos-t">
+        <h2 id="ini-equipos-t">Equipos</h2>
+        <div class="ini-cifra"><b class="cifra-grande">—</b><span class="delta"></span></div>
+        <svg class="ini-graf" role="img" aria-label="Equipos por temporada"></svg>
+        <p class="ini-nota">Equipos con jugadores inscritos en la federación.</p>
+      </section>
+      <section class="ini-tarjeta" id="ini-abonados" aria-labelledby="ini-abonados-t">
+        <h2 id="ini-abonados-t">Abonados</h2>
+        <div class="ini-cifra"><b class="cifra-grande">—</b><span class="delta"></span></div>
+        <svg class="ini-graf" role="img" aria-label="Abonados por temporada"></svg>
+        <p class="ini-nota">Personas abonadas. El panel tiene datos desde 2025/26.</p>
+      </section>
+    </div>
+    <details class="ini-datos">
+      <summary>Ver los datos en una tabla</summary>
+      <div class="tabla-wrap"><table>
+        <thead><tr><th>Temporada</th><th class="cifra">Jugadores</th><th class="cifra">Equipos</th><th class="cifra">Abonados</th></tr></thead>
+        <tbody id="ini-tabla"></tbody>
+      </table></div>
+    </details>
+    <div class="ini-tip" id="ini-tip" role="presentation" hidden></div>
+  </section>
+
+  <section id="vista-actual" aria-label="Abonados 2026/2027" hidden>
     <div class="resumen">
       <div class="arboles">
         <div class="arbol tres">
@@ -1164,7 +1221,8 @@ dialog#descarga::backdrop{background:rgba(20,22,26,.45)}
     return Promise.all([actual, cargarAnteriores(), cargarPatrocinadores(),
       cargarCampanas(), cargarProspectos(), cargarClubes(), cargarJugadores(),
       resultadosCargados && !document.getElementById('vista-resultados').hidden ? cargarResultados() : true])
-      .then(function(r){ return r.every(Boolean); });
+      // El inicio se dibuja cuando ha llegado todo lo que cuenta.
+      .then(function(r){ pintarInicio(); return r.every(Boolean); });
   }
 
   function cargarAnteriores(){
@@ -1269,7 +1327,8 @@ dialog#descarga::backdrop{background:rgba(20,22,26,.45)}
   // Subpestañas de la barra lateral. La activa se apunta en la dirección
   // (#2025-26) para que al recargar la página se vuelva a la misma.
   var VISTAS = {
-    actual:   { tab: 'tab-actual',   titulo: 'Abonados 2026/2027', hash: '' },
+    inicio:   { tab: 'tab-inicio',   titulo: 'Inicio',             hash: '' },
+    actual:   { tab: 'tab-actual',   titulo: 'Abonados 2026/2027', hash: '#abonados' },
     anterior: { tab: 'tab-anterior', titulo: 'Abonados 2025/2026', hash: '#2025-26' },
     campanas: { tab: 'tab-campanas', titulo: 'Campañas',           hash: '#campanas' },
     editor:   { tab: 'tab-editor',   titulo: 'Nueva campaña',      hash: '#nueva' },
@@ -1543,6 +1602,11 @@ dialog#descarga::backdrop{background:rgba(20,22,26,.45)}
     });
   });
   // La sección lleva a su primera subpestaña, la temporada en curso.
+  // El escudo y «Área privada» llevan al inicio.
+  document.getElementById('tab-inicio').addEventListener('click', function(ev){
+    ev.preventDefault();
+    mostrar('inicio');
+  });
   document.querySelectorAll('.lateral [data-ir]').forEach(function(b){
     b.addEventListener('click', function(){ mostrar(b.dataset.ir); });
   });
@@ -1600,6 +1664,7 @@ ${CAMPANAS_JS}
 ${PROSPECTOS_JS}
 ${CLUBES_JS}
 ${JUGADORES_JS}
+${INICIO_JS}
 ${RESULTADOS_JS}
 ${GRAFICA_JS}
 ${MVP_JS}
@@ -1615,6 +1680,8 @@ ${CARTEL_JS}
   else if (location.hash === '#resultados') mostrar('resultados');
   else if (location.hash === '#primer-equipo' || location.hash === '#partido') mostrar('cartel');
   else if (location.hash === '#mvp') mostrar('mvp');
+  else if (location.hash === '#abonados') mostrar('actual');
+  else mostrar('inicio');
 
   if (CORREO) {
     var q = document.getElementById('quien');

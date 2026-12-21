@@ -191,6 +191,17 @@ estado o notas. El script se niega a escribir el SQL dentro del repositorio.
 No es una lista para campañas: se escribe a cada club por separado, desde el
 correo del club.
 
+### Inicio
+
+El panel se abre en **Inicio** (`src/inicio-panel.js`), al que también se
+vuelve pulsando el escudo o «Área privada». Muestra la evolución por
+temporada de jugadores, equipos y abonados, cada medida en su propio gráfico
+de columnas, con la cifra de la última temporada, la diferencia con la
+anterior y una tabla con los datos. Usa lo que el panel ya carga: los
+equipos se cuentan a partir de los jugadores (uno sin jugadores inscritos no
+sale) y los abonados, de las dos temporadas que hay en D1. Los abonados de
+2026/2027 tienen ahora la dirección `#abonados`.
+
 ### Jugadores
 
 La pestaña **Jugadores › Plantillas** (`src/jugadores.js` y
