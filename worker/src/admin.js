@@ -1190,6 +1190,15 @@ dialog#descarga::backdrop{background:rgba(20,22,26,.45)}
               <option value="">No incluir</option>
               <option value="candidatos">Incluir</option>
             </select>
+            <!-- Clubes que no han pedido recibir correos: nunca va marcada por defecto. -->
+            <label for="c-seg-clubes">Clubes candidatos al Torneo</label>
+            <select id="c-seg-clubes">
+              <option value="">No incluir</option>
+              <option value="clubes">Todos, menos los descartados</option>
+              <option value="clubes_sin">Sin contactar</option>
+              <option value="clubes_interesados">Contactados o interesados</option>
+              <option value="clubes_inscritos">Inscritos</option>
+            </select>
           </div>
           <p class="total" id="c-total"></p>
         </fieldset>

@@ -81,7 +81,7 @@ export const CAMPANAS_JS = String.raw`
   // ── Editor ────────────────────────────────────────────────────────────────
   // Cada desplegable elige un segmento de su lista. Las opciones muestran
   // cuántas personas con permiso hay en cada uno.
-  var GRUPOS_CAMPANA = ['actuales', 'anteriores', 'otros', 'candidatos'];
+  var GRUPOS_CAMPANA = ['actuales', 'anteriores', 'otros', 'candidatos', 'clubes'];
 
   function pintarListas(){
     if (!infoCampanas) return;
@@ -117,14 +117,19 @@ export const CAMPANAS_JS = String.raw`
 
   function pintarTotal(){
     var n = totalMarcado();
-    // Las empresas candidatas no han pedido recibir correos: se dice aparte.
-    var conCandidatos = marcadas().indexOf('candidatos') >= 0;
-    var empresas = conCandidatos ? ((infoCampanas && infoCampanas.segmentos || {}).candidatos || []).length : 0;
+    // Las empresas y los clubes candidatos no han pedido recibir correos: se
+    // dice aparte.
+    var seg = (infoCampanas && infoCampanas.segmentos) || {};
+    var empresas = marcadas().indexOf('candidatos') >= 0 ? (seg.candidatos || []).length : 0;
+    var lClubes = marcadas().filter(function(l){ return l.split('_')[0] === 'clubes'; })[0];
+    var clubes = lClubes ? (seg[lClubes] || []).length : 0;
+    var ajenos = [];
+    if (empresas) ajenos.push(empresas + (empresas === 1 ? ' es de una empresa candidata' : ' son de empresas candidatas') + ' a patrocinador');
+    if (clubes) ajenos.push(clubes + (clubes === 1 ? ' es de un club candidato' : ' son de clubes candidatos') + ' al Torneo');
     $('c-total').textContent = n
-      ? (conCandidatos
-          ? 'Se enviará a ' + n + (n === 1 ? ' dirección' : ' direcciones') + '; ' + empresas +
-            (empresas === 1 ? ' es de una empresa candidata' : ' son de empresas candidatas') +
-            ' a patrocinador, que no han pedido recibir correos del club.'
+      ? (ajenos.length
+          ? 'Se enviará a ' + n + (n === 1 ? ' dirección' : ' direcciones') + '; ' + ajenos.join(' y ') +
+            ', que no han pedido recibir correos del club.'
           : 'Se enviará a ' + n + (n === 1 ? ' persona' : ' personas') + ' que han aceptado recibir comunicaciones.') +
         (n > 100 ? ' Supera los 100 correos diarios del plan gratuito de Resend.' : '')
       : 'Elige a quién se envía.';
@@ -164,7 +169,8 @@ export const CAMPANAS_JS = String.raw`
     });
     pintarImagen();
     pintarAdjunto();
-    ['c-asunto','c-texto','c-boton-texto','c-boton-url','c-seg-actuales','c-seg-anteriores','c-seg-otros','c-seg-candidatos'].forEach(function(i){ $(i).disabled = !ed; });
+    ['c-asunto','c-texto','c-boton-texto','c-boton-url'].concat(GRUPOS_CAMPANA.map(function(g){ return 'c-seg-' + g; }))
+      .forEach(function(i){ $(i).disabled = !ed; });
     document.querySelectorAll('[data-formato-texto]').forEach(function(b){ b.disabled = !ed; });
 
     // Qué se puede hacer depende del estado.

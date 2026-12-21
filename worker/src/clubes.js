@@ -5,8 +5,9 @@
  * Sólo existe tras Cloudflare Access, como el resto del panel. Los datos se
  * cargan con scripts/importar-clubes.py y no están en el repositorio: muchos
  * correos y teléfonos son de personas. Desde el panel sólo se cambian el
- * estado del contacto y las notas. No es una lista para campañas: el contacto
- * es uno a uno, desde el correo del club.
+ * estado del contacto y las notas. Desde el 21/12/2026 también es una lista
+ * de Campañas («Clubes candidatos al Torneo», ver campanas.js): el primer
+ * correo de cada club, nunca los descartados, por segmentos de estado.
  */
 
 const CAB = {

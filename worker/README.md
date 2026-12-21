@@ -158,6 +158,20 @@ Por eso:
   se cambia por el nombre de la empresa.
 - La lista nunca viene marcada por defecto en una campaña nueva.
 
+### Campañas a los clubes candidatos al Torneo
+
+También se puede elegir **Clubes candidatos al Torneo** (la lista de la
+sección Torneo, tabla `clubes_torneo`). El club lo decidió el 21/12/2026: como
+los candidatos a patrocinador, son direcciones que no han pedido recibir
+correos, y muchas son de personas (coordinadores con correo de Gmail o
+Hotmail). Funciona igual que esa lista: **un correo por club** (el primero),
+nunca los que se dieron de baja con cualquiera de sus correos, pie propio
+(«…la que vuestro club publica como contacto») y `{nombre}` = nombre del club.
+Se elige un segmento según el estado de contacto de la ficha del club:
+todos menos los descartados, sin contactar, contactados o interesados, o
+inscritos. Los descartados no van nunca. Enviar una campaña no cambia el
+estado de los clubes.
+
 ### Adjuntos en las campañas
 
 Cada campaña puede llevar **un archivo adjunto** (campo «Adjunto» del editor):

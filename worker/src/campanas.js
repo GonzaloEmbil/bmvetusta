@@ -5,7 +5,8 @@
  * aceptaron recibir comunicaciones del club (la casilla del formulario de
  * alta o la de Cluber). La lista «Candidatos a patrocinador» es la excepción:
  * son empresas que no lo han pedido; el club decidió (21/12/2026) poder
- * escribirles desde aquí asumiendo ese riesgo. Llevan su propio pie.
+ * escribirles desde aquí asumiendo ese riesgo. Lo mismo con «Clubes
+ * candidatos al Torneo» (decidido el 21/12/2026). Llevan su propio pie.
  * Cada correo lleva su enlace de baja, firmado con CLAVE_BAJAS para que nadie
  * pueda dar de baja a otra persona adivinando su dirección. Sin esa clave no
  * se envía nada: falla cerrado.
@@ -45,7 +46,13 @@ const LISTAS = {
   anteriores_no_renovados: 'Abonados ' + TEMPORADA_ANTERIOR + ' · no han renovado',
   otros: 'Otros',
   candidatos: 'Candidatos a patrocinador',
+  clubes: 'Clubes candidatos al Torneo',
+  clubes_sin: 'Clubes candidatos al Torneo · sin contactar',
+  clubes_interesados: 'Clubes candidatos al Torneo · contactados o interesados',
+  clubes_inscritos: 'Clubes candidatos al Torneo · inscritos',
 };
+// Listas de quien no ha pedido recibir correos del club: llevan su propio pie.
+const SIN_PERMISO = ['candidato', 'club'];
 const GRUPO = (l) => l.split('_')[0];
 
 // Resend acepta hasta 100 correos por llamada en su envío por lotes.
@@ -102,6 +109,31 @@ async function candidatos(env) {
   return gente;
 }
 
+// Clubes candidatos al Torneo (sección Torneo): como los candidatos, el
+// primer correo de cada club y ninguno que se haya dado de baja con
+// cualquiera de sus correos. Los descartados no van nunca; los segmentos
+// siguen el estado de contacto que se apunta en la ficha del club.
+const ESTADO_CLUBES = {
+  clubes: "estado <> 'descartado'",
+  clubes_sin: "estado = ''",
+  clubes_interesados: "estado IN ('contactado', 'interesado')",
+  clubes_inscritos: "estado = 'inscrito'",
+};
+async function clubesTorneo(env, lista) {
+  const [clubes, bajas] = await Promise.all([
+    filas(env, `SELECT club, email FROM clubes_torneo WHERE email <> '' AND ${ESTADO_CLUBES[lista]} ORDER BY club`),
+    filas(env, 'SELECT email FROM bajas'),
+  ]);
+  const fuera = new Set(bajas.map((b) => String(b.email).trim().toLowerCase()));
+  const gente = [];
+  for (const c of clubes) {
+    const correos = String(c.email).toLowerCase().split(';').map((x) => x.trim()).filter(Boolean);
+    if (!correos.length || correos.some((x) => fuera.has(x))) continue;
+    gente.push({ email: correos[0], nombre: String(c.club || '').trim(), motivo: 'club' });
+  }
+  return gente;
+}
+
 async function filas(env, sql, ...params) {
   const q = env.DB.prepare(sql);
   const { results } = await (params.length ? q.bind(...params) : q).all();
@@ -130,6 +162,8 @@ async function personasDe(env, lista, actuales) {
     gente = await filas(env, SQL_OTROS);
   } else if (lista === 'candidatos') {
     gente = await candidatos(env);
+  } else if (ESTADO_CLUBES[lista]) {
+    gente = await clubesTorneo(env, lista);
   }
   return gente
     .map((p) => ({ email: String(p.email).trim().toLowerCase(), nombre: p.nombre, motivo: p.motivo || 'abonado' }))
@@ -140,8 +174,9 @@ const altasActuales = (env) => filas(env, 'SELECT id, nombre, dni FROM abonados 
 
 /**
  * Personas de los segmentos pedidos, una por dirección aunque esté en varios.
- * Si una dirección es a la vez de un abonado y de una empresa candidata, se
- * queda la del abonado: su pie (aceptó recibir comunicaciones) es el cierto.
+ * Si una dirección es a la vez de un abonado y de una empresa o un club
+ * candidatos, se queda la del abonado: su pie (aceptó recibir
+ * comunicaciones) es el cierto.
  */
 async function destinatarios(env, listas) {
   const actuales = await altasActuales(env);
@@ -150,7 +185,7 @@ async function destinatarios(env, listas) {
     if (!LISTAS[l]) continue;
     for (const p of await personasDe(env, l, actuales)) {
       const ya = vistos.get(p.email);
-      if (!ya || (ya.motivo === 'candidato' && p.motivo !== 'candidato')) vistos.set(p.email, p);
+      if (!ya || (SIN_PERMISO.includes(ya.motivo) && !SIN_PERMISO.includes(p.motivo))) vistos.set(p.email, p);
     }
   }
   return [...vistos.values()];
@@ -248,6 +283,10 @@ const MOTIVOS = {
   },
   candidato: {
     texto: 'Os escribimos a esta dirección porque es la que vuestra empresa publica como contacto.',
+    baja: 'No recibir más correos del club',
+  },
+  club: {
+    texto: 'Os escribimos a esta dirección porque es la que vuestro club publica como contacto.',
     baja: 'No recibir más correos del club',
   },
 };
@@ -353,8 +392,8 @@ function nombreDePila(nombre) {
 
 const personalizar = (t, nombre) => String(t || '').replace(/\{nombre\}/gi, nombre);
 
-// En el saludo: el nombre de pila de una persona o el nombre de la empresa.
-const nombreSaludo = (p) => (p && p.motivo === 'candidato' ? (p.nombre || '') : nombreDePila(p && p.nombre));
+// En el saludo: el nombre de pila de una persona o el de la empresa o el club.
+const nombreSaludo = (p) => (p && SIN_PERMISO.includes(p.motivo) ? (p.nombre || '') : nombreDePila(p && p.nombre));
 
 /** Para la vista previa y la prueba: el primer destinatario. */
 async function primerDestinatario(env, listas) {
