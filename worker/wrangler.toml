@@ -47,6 +47,14 @@ binding = "DB"
 database_name = "bmvetusta-abonados"
 database_id = "c72f6ecc-1402-47e7-9d90-dc769b6e6ee8"
 
+# ── Archivos de las campañas ──
+# Imágenes y adjuntos que se suben desde «Nueva campaña». El almacén no es
+# público: los sirve el propio Worker en altas.balonmanovetusta.com/img/ y
+# /adjuntos/, con nombres aleatorios (src/campanas.js).
+[[r2_buckets]]
+binding = "IMAGENES"
+bucket_name = "bmvetusta-archivos"
+
 # ── Archivos privados ──
 # Lo que sólo se ve desde el panel (hoy, el dossier de patrocinio). No está en
 # el repositorio: scripts/dossier.mjs lo deja en worker/privado/ y sube con

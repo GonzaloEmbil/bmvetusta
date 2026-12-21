@@ -167,9 +167,10 @@ Cada campaña puede llevar **un archivo adjunto** (campo «Adjunto» del editor)
 - **Un archivo propio** (PDF, PNG, JPG, Word, Excel o PowerPoint, hasta
   10 MB) con «Subir archivo». Se guarda en el mismo almacén R2 que las
   imágenes (`IMAGENES`) y se sirve en `altas.balonmanovetusta.com/adjuntos/`.
-  **Mientras no haya un bucket R2 enlazado como `IMAGENES` en
-  `wrangler.toml`, el botón sale desactivado** y sólo se pueden adjuntar los
-  de la web.
+  El almacén es el bucket R2 `bmvetusta-archivos` (creado el 21/12/2026),
+  enlazado como `IMAGENES` en `wrangler.toml`. No es público: los archivos
+  sólo salen por el Worker. Si faltase el enlace, los botones «Subir
+  archivo» y «Subir imagen» salen desactivados.
 
 El servidor sólo acepta esas direcciones. Resend descarga el archivo de su
 dirección pública en cada envío, así que **no hay que borrarlo ni moverlo**
