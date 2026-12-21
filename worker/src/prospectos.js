@@ -33,12 +33,16 @@ function campos(b) {
     zona: texto(b.zona, 120),
     web: enlace(b.web),
     telefono: texto(b.telefono, 120),
-    email: texto(b.email, 200).toLowerCase(),
+    // Puede llevar varios correos, unidos con «; ».
+    email: texto(b.email, 600).toLowerCase(),
     contacto: texto(b.contacto, 200),
     fuente: texto(b.fuente, 300),
     fuente_url: enlace(b.fuente_url),
     motivo: texto(b.motivo, 1000),
     notas: texto(b.notas, 4000),
+    // Si no está vacío, el panel pinta la fila en rojo con este texto
+    // («No contactar, muy similar a patrocinador actual»).
+    aviso: texto(b.aviso, 200),
   };
 }
 

@@ -378,6 +378,16 @@ td.tel{white-space:normal;min-width:150px}
 /* Un correo largo no tiene por dónde partirse y ensancharía la ficha en el móvil. */
 #vista-posibles .lineas a{overflow-wrap:anywhere}
 td .sector{display:block;font-size:.8rem;font-weight:400;color:var(--t3);white-space:normal}
+/* Candidato con aviso («No contactar…»): la fila en rojo y el texto debajo
+   del nombre. */
+.fila-posible.avisada td{background:#fdf1ef}
+.fila-posible.avisada:hover td{background:#fbe3df}
+.fila-posible.avisada td.nom{box-shadow:inset 3px 0 0 var(--err);color:var(--err)}
+td .aviso-rojo{display:block;margin-top:3px;font-size:.8rem;font-weight:700;color:var(--err);white-space:normal}
+@media (max-width:768px){
+  tbody tr.fila-posible.avisada{background:#fdf1ef;border-color:#e9b3aa}
+  .fila-posible.avisada td.nom{box-shadow:none;border-bottom-color:#e9b3aa}
+}
 dialog#posible{border:0;border-radius:16px;padding:0;width:min(94vw,760px);max-height:92vh;color:var(--t);box-shadow:0 24px 64px rgba(0,0,0,.28)}
 dialog#posible::backdrop{background:rgba(20,22,26,.45)}
 #posible .caja{padding:24px}
@@ -666,8 +676,10 @@ dialog#descarga::backdrop{background:rgba(20,22,26,.45)}
         <button class="sub" id="tab-posibles" data-vista="posibles" aria-controls="vista-posibles">Candidatos</button>
       </div>
       </div>
-      <!-- Sólo tras Access, como Campañas. -->
-      <div class="grupo">
+      <!-- Sólo tras Access, como Campañas. Oculta de momento: para que vuelva
+           a salir en la barra basta con quitar «hidden». La página sigue
+           existiendo y se abre con la dirección #torneo-clubes. -->
+      <div class="grupo" hidden>
       <button class="seccion" id="tab-clubes" data-ir="clubes" aria-controls="vista-clubes">
         <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 21h8M12 17v4M7 4h10v5a5 5 0 0 1-10 0V4z"/><path d="M17 5h3v2a3 3 0 0 1-3 3M7 5H4v2a3 3 0 0 0 3 3"/></svg>
         Torneo
@@ -886,7 +898,7 @@ dialog#descarga::backdrop{background:rgba(20,22,26,.45)}
       </div>
     </div>
     <div class="tabla-wrap"><table>
-      <thead><tr><th>Empresa</th><th>Zona</th><th>Contacto</th><th>Fuente</th><th>Por qué encaja</th></tr></thead>
+      <thead><tr><th>Empresa</th><th>Zona</th><th>Contacto</th><th>Fuente</th></tr></thead>
       <tbody id="cuerpo-posibles"></tbody>
     </table></div>
     <p class="msg" id="posibles-msg"></p>
@@ -1159,7 +1171,7 @@ dialog#descarga::backdrop{background:rgba(20,22,26,.45)}
       <label class="campo"><span>Sector</span><input type="text" id="pp-sector" maxlength="120"></label>
       <label class="campo"><span>Zona</span><input type="text" id="pp-zona" maxlength="120"></label>
       <label class="campo"><span>Lote</span><input type="text" id="pp-lote" maxlength="60"></label>
-      <label class="campo"><span>Correo</span><input type="text" id="pp-email" maxlength="200"></label>
+      <label class="campo"><span>Correo (si hay varios, separados con «;»)</span><input type="text" id="pp-email" maxlength="600"></label>
       <label class="campo"><span>Teléfono</span><input type="text" id="pp-telefono" maxlength="120"></label>
       <label class="campo"><span>Web</span><input type="text" id="pp-web" maxlength="500" placeholder="https://"></label>
       <label class="campo"><span>Departamento de contacto</span><input type="text" id="pp-contacto" maxlength="200"></label>
@@ -1167,6 +1179,7 @@ dialog#descarga::backdrop{background:rgba(20,22,26,.45)}
       <label class="campo"><span>Enlace de la fuente</span><input type="text" id="pp-fuente_url" maxlength="500" placeholder="https://"></label>
       <label class="campo ancho"><span>Por qué encaja</span><textarea id="pp-motivo" maxlength="1000"></textarea></label>
       <label class="campo ancho"><span>Notas</span><textarea id="pp-notas" maxlength="4000"></textarea></label>
+      <label class="campo ancho"><span>Aviso (si se rellena, la empresa sale en rojo en la lista)</span><input type="text" id="pp-aviso" maxlength="200" placeholder="No contactar, muy similar a patrocinador actual"></label>
     </div>
     <p class="nota" id="posible-quien"></p>
     <p class="msg" id="posible-msg"></p>

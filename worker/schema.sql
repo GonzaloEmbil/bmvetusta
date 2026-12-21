@@ -103,16 +103,19 @@ CREATE TABLE IF NOT EXISTS prospectos (
   zona            TEXT NOT NULL DEFAULT '',
   web             TEXT NOT NULL DEFAULT '',
   telefono        TEXT NOT NULL DEFAULT '',
-  email           TEXT NOT NULL DEFAULT '',    -- correo genérico que publica la empresa
+  email           TEXT NOT NULL DEFAULT '',    -- correos genéricos que publica la empresa; varios, unidos con «; »
   contacto        TEXT NOT NULL DEFAULT '',    -- departamento al que dirigirse
   fuente          TEXT NOT NULL DEFAULT '',    -- dónde se encontró
   fuente_url      TEXT NOT NULL DEFAULT '',
   motivo          TEXT NOT NULL DEFAULT '',    -- por qué encaja con el club
   notas           TEXT NOT NULL DEFAULT '',
+  aviso           TEXT NOT NULL DEFAULT '',    -- si no está vacío, la fila sale en rojo con este texto («No contactar…»)
   creado          TEXT NOT NULL,               -- ISO UTC
   actualizado     TEXT NOT NULL DEFAULT '',    -- ISO UTC; sirve para no pisar ediciones simultáneas
   actualizado_por TEXT NOT NULL DEFAULT ''
 );
+-- En una base ya creada, la columna «aviso» se añade con:
+--   ALTER TABLE prospectos ADD COLUMN aviso TEXT NOT NULL DEFAULT '';
 
 -- Clubes a los que invitar al Torneo (sección «Torneo»). Salen de la
 -- API abierta de la RFEBM (equipos, provincia, teléfono), de las webs de los

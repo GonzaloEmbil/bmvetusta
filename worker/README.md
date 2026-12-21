@@ -174,6 +174,11 @@ provincia, su contacto, sus equipos y en qué punto está cada invitación.
 Desde el panel sólo se cambian el **estado** (sin contactar, contactado,
 interesado, inscrito, descartado) y las **notas**.
 
+De momento la entrada **Torneo** está oculta en la barra lateral (el `hidden`
+del grupo que envuelve `#tab-clubes` en `src/admin.js`); la página sigue
+abriéndose con la dirección `#torneo-clubes`. Para que vuelva a salir basta
+con quitar ese `hidden`.
+
 Los datos viven sólo en D1 (tabla `clubes_torneo`), **nunca en el
 repositorio**: muchos correos y teléfonos son de personas. Se cargan desde el
 CSV que se prepara fuera del repositorio:

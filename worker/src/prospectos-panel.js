@@ -25,6 +25,13 @@ export const PROSPECTOS_JS = String.raw`
     }).join('<br>');
   }
 
+  // Una empresa puede tener varios correos, unidos con «; »: cada uno, su enlace.
+  function correos(e){
+    return String(e || '').split(';').map(function(c){ return c.trim(); }).filter(Boolean).map(function(c){
+      return '<a href="mailto:'+esc(c)+'">'+esc(c)+'</a>';
+    }).join('<br>');
+  }
+
   function cargarProspectos(){
     var m = document.getElementById('posibles-msg');
     return api('/admin/prospectos').then(function(r){ return r.json(); }).then(function(j){
@@ -39,7 +46,7 @@ export const PROSPECTOS_JS = String.raw`
     var q = document.getElementById('buscar-posibles').value.toLowerCase().trim();
     return prospectos.filter(function(p){
       if (!q) return true;
-      return [p.empresa, p.sector, p.zona, p.lote, p.fuente, p.motivo, p.notas, p.email]
+      return [p.empresa, p.sector, p.zona, p.lote, p.fuente, p.motivo, p.notas, p.email, p.aviso]
         .join(' ').toLowerCase().indexOf(q) >= 0;
     }).sort(function(a, b){
       return a.empresa.localeCompare(b.empresa, 'es');
@@ -50,20 +57,22 @@ export const PROSPECTOS_JS = String.raw`
     var lista = listaPosibles();
     document.getElementById('cuerpo-posibles').innerHTML = lista.map(function(p){
       var contacto = [
-        p.email ? '<a href="mailto:'+esc(p.email)+'">'+esc(p.email)+'</a>' : '',
+        correos(p.email),
         telefonos(p.telefono),
         enlaceWeb(p.web)
       ].filter(Boolean).join('<br>');
-      return '<tr class="fila-posible" data-id="'+p.id+'" tabindex="0">'+
-        '<td class="nom" data-k="Empresa">'+esc(p.empresa)+(p.sector ? '<span class="sector">'+esc(p.sector)+'</span>' : '')+'</td>'+
+      // Con aviso («No contactar…») la fila entera va en rojo y el texto,
+      // debajo del nombre.
+      return '<tr class="fila-posible'+(p.aviso ? ' avisada' : '')+'" data-id="'+p.id+'" tabindex="0">'+
+        '<td class="nom" data-k="Empresa">'+esc(p.empresa)+(p.sector ? '<span class="sector">'+esc(p.sector)+'</span>' : '')+
+          (p.aviso ? '<span class="aviso-rojo">'+esc(p.aviso)+'</span>' : '')+'</td>'+
         '<td class="zona" data-k="Zona">'+dato(p.zona)+'</td>'+
         // Cada celda lleva un solo hijo: en el móvil la celda es una fila
         // flexible y varias líneas sueltas se pondrían una al lado de otra.
         '<td class="web contacto" data-k="Contacto">'+(contacto ? '<span class="lineas">'+contacto+'</span>' : '<span class="vacio">—</span>')+'</td>'+
         '<td class="web motivo" data-k="Fuente">'+(enlaceWeb(p.fuente_url, p.fuente) || dato(p.fuente))+'</td>'+
-        '<td class="motivo" data-k="Por qué encaja">'+dato(p.motivo)+'</td>'+
         '</tr>';
-    }).join('') || '<tr><td colspan="5" style="padding:22px;color:#7b828b">'+
+    }).join('') || '<tr><td colspan="4" style="padding:22px;color:#7b828b">'+
       (prospectos.length ? 'Ninguna coincide con la búsqueda.' : 'Todavía no hay candidatos.')+'</td></tr>';
     var n = document.getElementById('posibles-cuenta');
     n.textContent = lista.length + (lista.length === 1 ? ' empresa' : ' empresas');
@@ -72,7 +81,7 @@ export const PROSPECTOS_JS = String.raw`
 
   // ── Editor ────────────────────────────────────────────────────────────────
   var CAMPOS_POSIBLE = ['empresa', 'sector', 'zona', 'lote', 'web', 'telefono', 'email', 'contacto',
-    'fuente', 'fuente_url', 'motivo', 'notas'];
+    'fuente', 'fuente_url', 'motivo', 'notas', 'aviso'];
 
   function abrirPosible(p){
     abierto = p || null;
