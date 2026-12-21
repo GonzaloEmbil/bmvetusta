@@ -6123,14 +6123,6 @@ body {
     color: #fff;
 }
 
-.home-semana-vacio {
-    align-self: center;
-    margin: 0;
-    padding: 0 24px;
-    color: #777;
-    font-size: 0.85rem;
-}
-
 /* Las flechas: sin círculo ni fondo, un chevron en el morado de los
    equipos del club. Un filo blanco muy fino lo separa de lo que pase por
    debajo. */

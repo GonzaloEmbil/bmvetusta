@@ -1561,11 +1561,12 @@ document.addEventListener('DOMContentLoaded', function() {
             }
             var partidos = ordenar(j && j.partidos);
             var previos = ordenar(anterior && anterior.partidos);
+            // Sin partidos ni esta semana ni la pasada, la tira no se enseña.
             if (!partidos.length && !previos.length) {
-                lista.innerHTML = '<p class="home-semana-vacio">Ningún equipo del club juega esta semana.</p>';
-                flechas();
+                caja.style.display = 'none';
                 return;
             }
+            caja.style.display = '';
             // El escudo del club, en amarillo dentro de un círculo negro: una
             // versión pequeña (64px) con el trazo algo más grueso para que se
             // lea a 16px.
@@ -1610,10 +1611,10 @@ document.addEventListener('DOMContentLoaded', function() {
                 '</div>';
             }
             // Los rótulos van en dos líneas: en una sola no caben en la altura
-            // de la tira.
-            var html = previos.length ? '<div class="semana-sep" aria-hidden="true"><span>Esta<br>semana</span></div>' : '';
-            html += partidos.length ? partidos.map(tarjeta).join('')
-                : '<p class="home-semana-vacio">Ningún equipo del club juega esta semana.</p>';
+            // de la tira. Si esta semana no hay partidos, no se dice nada: sólo
+            // salen los resultados de la pasada.
+            var html = previos.length && partidos.length ? '<div class="semana-sep" aria-hidden="true"><span>Esta<br>semana</span></div>' : '';
+            html += partidos.map(tarjeta).join('');
             if (previos.length) {
                 html += '<div class="semana-sep" aria-hidden="true"><span>Semana<br>pasada</span></div>' + previos.map(tarjeta).join('');
             }
@@ -1656,8 +1657,9 @@ document.addEventListener('DOMContentLoaded', function() {
             Promise.all([pedir('/api/semana.json', 'semana.json'), anterior])
                 .then(function(r) { pintar(r[0], r[1]); })
                 .catch(function() {
+                    // Si no llegan los partidos, la tira tampoco se enseña.
                     cargado = false;
-                    lista.innerHTML = '<p class="home-semana-vacio">No se han podido cargar los partidos.</p>';
+                    caja.style.display = 'none';
                 });
         }
         // La tira se ve en todos los tamaños (en móvil sustituye al antiguo
