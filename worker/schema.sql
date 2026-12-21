@@ -173,6 +173,33 @@ CREATE TABLE IF NOT EXISTS jugadores (
   PRIMARY KEY (id_jugador, temporada)
 );
 
+-- Equipos del club, temporada a temporada (sección «Equipos»): la ficha de
+-- cada equipo en la API abierta de la RFEBM. Sólo datos del equipo
+-- (competición, clasificación y partidos); la plantilla sale de la tabla
+-- jugadores, unida por temporada y nombre. Se carga con
+-- scripts/importar-equipos.py y el panel sólo la lee.
+CREATE TABLE IF NOT EXISTS equipos (
+  id_equipo     TEXT    NOT NULL,               -- id del equipo en la RFEBM
+  temporada     TEXT    NOT NULL,               -- '2026/27'
+  orden         INTEGER NOT NULL DEFAULT 0,     -- de mayor a menor categoría
+  nombre        TEXT    NOT NULL,               -- el mismo que en jugadores.equipos
+  nombre_rfebm  TEXT    NOT NULL DEFAULT '',    -- el de la federación (con el patrocinador)
+  categoria     TEXT    NOT NULL DEFAULT '',
+  competicion   TEXT    NOT NULL DEFAULT '',    -- la de la clasificación: «Competición - Fase - Grupo»
+  estadio       TEXT    NOT NULL DEFAULT '',
+  posicion      INTEGER NOT NULL DEFAULT 0,     -- clasificación en esa competición
+  puntos        INTEGER NOT NULL DEFAULT 0,
+  jugados       INTEGER NOT NULL DEFAULT 0,
+  ganados       INTEGER NOT NULL DEFAULT 0,
+  empatados     INTEGER NOT NULL DEFAULT 0,
+  perdidos      INTEGER NOT NULL DEFAULT 0,
+  goles_favor   INTEGER NOT NULL DEFAULT 0,
+  goles_contra  INTEGER NOT NULL DEFAULT 0,
+  partidos      TEXT    NOT NULL DEFAULT '[]',  -- JSON: todos sus partidos (fecha, rival, resultado…)
+  importado     TEXT    NOT NULL DEFAULT '',
+  PRIMARY KEY (id_equipo, temporada)
+);
+
 -- Contactos sueltos para campañas que no son abonados de ninguna temporada
 -- (lista «Otros»): por ejemplo, quien empezó el alta en Cluber sin llegar a
 -- pagar. Siguen la misma regla que los abonados: sólo reciben campañas si

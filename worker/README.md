@@ -247,6 +247,33 @@ rm /tmp/jugadores.sql
 Cada carga sustituye la tabla entera. El script se niega a escribir el SQL
 dentro del repositorio.
 
+### Equipos
+
+La sección **Equipos** (`src/equipos-panel.js`, con la ruta en
+`src/jugadores.js`) muestra los equipos del club temporada a temporada o
+todos juntos (un equipo por fila, el mismo id de la federación aunque cambie
+de nombre), con un filtro por categoría. Al pulsar un equipo se abre su
+ficha: competición, clasificación, pabellón, las otras temporadas del mismo
+equipo, la plantilla (cada jugador abre su ficha) y todos sus partidos,
+agrupados por competición.
+
+La plantilla sale de la tabla `jugadores` (unida por temporada y nombre del
+equipo). Competición, clasificación y partidos salen de la tabla `equipos`,
+que se carga desde las fichas de equipo que guarda la extracción de
+jugadores (`jugadores-vetusta-AAAA-AA/equipos/<id>.json`):
+
+```bash
+python3 -I worker/scripts/importar-equipos.py "Claude outputs" /tmp/equipos.sql
+npx wrangler d1 execute bmvetusta-abonados --remote --file /tmp/equipos.sql --config worker/wrangler.toml
+rm /tmp/equipos.sql
+```
+
+Sólo lleva datos del equipo, no la plantilla. Cada carga sustituye la tabla
+entera; un equipo inscrito sin jugadores ni partidos no se carga (tampoco
+cuenta en Inicio). Si la tabla no existe todavía, la sección sale igual con
+los equipos y sus plantillas, sin competición ni partidos. La primera vez
+hay que crear la tabla con su `CREATE TABLE` de `schema.sql`.
+
 ### Dossier de patrocinio
 
 En **Patrocinadores** (temporada 2026/2027) hay dos botones, **Ver dossier**

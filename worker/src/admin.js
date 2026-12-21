@@ -22,6 +22,7 @@ import { CAMPANAS_JS } from './campanas-panel.js';
 import { PROSPECTOS_JS } from './prospectos-panel.js';
 import { CLUBES_JS } from './clubes-panel.js';
 import { JUGADORES_JS } from './jugadores-panel.js';
+import { EQUIPOS_JS } from './equipos-panel.js';
 import { INICIO_JS } from './inicio-panel.js';
 import { RESULTADOS_JS } from './resultados-panel.js';
 import { GRAFICA_JS } from './grafica-panel.js';
@@ -482,6 +483,67 @@ dialog#jug-dlg::backdrop{background:rgba(20,22,26,.45)}
   #jug-temporadas tbody td:nth-child(-n+2)::before{content:none}
 }
 @media (max-width:560px){ .jug-cabecera{flex-direction:column} #jug-datos{grid-template-columns:minmax(0,1fr)} #jug-datos dd{margin-bottom:4px} }
+/* Equipos: misma tabla que Jugadores y una ficha con plantilla y partidos. */
+.fila-eq{cursor:pointer}
+#vista-equipos td{vertical-align:top}
+#vista-equipos .cifra{text-align:right;font-variant-numeric:tabular-nums}
+@media (min-width:769px){ #vista-equipos td.nom,#vista-equipos td.comp{white-space:normal;min-width:170px} }
+.eq-tabla tr.eq-grupo td{background:var(--bg2);font-size:.78rem;font-weight:800;color:var(--t2);padding-top:7px;padding-bottom:7px}
+.eq-balance{float:right;font-weight:700;color:var(--t3);margin-left:12px}
+.eq-sin-escudo{flex:0 0 auto;width:22px}
+dialog#eq-dlg{border:0;border-radius:16px;padding:0;width:min(94vw,820px);max-height:92vh;color:var(--t);box-shadow:0 24px 64px rgba(0,0,0,.28)}
+dialog#eq-dlg::backdrop{background:rgba(20,22,26,.45)}
+#eq-dlg .caja{padding:24px;max-height:92vh;overflow-y:auto;box-sizing:border-box}
+#eq-dlg h2{margin:2px 0 10px;font-size:1.15rem}
+#eq-datos{display:grid;grid-template-columns:max-content minmax(0,1fr);gap:4px 14px;margin:0 0 14px;font-size:.88rem}
+#eq-datos dt{font-weight:800;color:var(--t3)}
+#eq-datos dd{margin:0;overflow-wrap:anywhere}
+.eq-otras{display:flex;flex-wrap:wrap;align-items:center;gap:6px;margin:0 0 14px}
+.eq-etiqueta{font-size:.74rem;font-weight:800;text-transform:uppercase;letter-spacing:.04em;color:var(--t3);margin-right:4px}
+.chip-temp{font:inherit;font-size:.8rem;font-weight:700;padding:4px 10px;border-radius:999px;border:1px solid var(--l2);background:#fff;color:var(--t2);cursor:pointer}
+.chip-temp:hover{border-color:var(--t3)}
+.chip-temp[aria-pressed="true"]{background:var(--t);border-color:var(--t);color:#fff}
+.eq-sub{margin:4px 0 8px;font-size:.78rem;font-weight:800;text-transform:uppercase;letter-spacing:.04em;color:var(--t3)}
+.eq-tabla{width:100%;border-collapse:collapse;font-size:.86rem}
+.eq-tabla th,.eq-tabla td{padding:8px 10px;border-bottom:1px solid var(--l);text-align:left;vertical-align:top}
+.eq-tabla tbody tr:last-child td{border-bottom:0}
+.eq-tabla th{font-size:.74rem;text-transform:uppercase;letter-spacing:.04em;color:var(--t3);background:var(--bg2)}
+.eq-tabla .cifra{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+.eq-tabla tr.fila-jug:hover td{background:var(--bg2)}
+.eq-inv{font-size:.72rem;font-weight:700;color:var(--t3);border:1px solid var(--l2);border-radius:999px;padding:1px 7px;margin-left:4px;white-space:nowrap}
+.eq-rival{display:flex;align-items:flex-start;gap:8px}
+.eq-rival img{flex:0 0 auto;width:22px;height:22px;object-fit:contain;margin-top:1px}
+.eq-r{display:inline-block;min-width:1.5em;margin-left:6px;padding:1px 0;border-radius:6px;text-align:center;font-size:.72rem;font-weight:800;color:#fff}
+.eq-r-G{background:var(--ok)}
+.eq-r-E{background:var(--t3)}
+.eq-r-P{background:var(--err)}
+#eq-dlg .acciones{justify-content:flex-end}
+@media (max-width:768px){
+  .eq-tabla thead{display:none}
+  .eq-tabla tbody tr{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:4px 12px;margin:0;padding:10px 12px;border:0;border-bottom:1px solid var(--l);border-radius:0}
+  .eq-tabla tbody tr:last-child{border-bottom:0}
+  .eq-tabla tbody td{display:block;order:0;padding:0;border:0;text-align:left}
+  .eq-tabla tbody td::before{content:none}
+  .eq-tabla tbody td.cifra{text-align:right}
+  #eq-plantilla tbody tr{grid-template-columns:repeat(3,minmax(0,1fr))}
+  #eq-plantilla tbody td:nth-child(1){grid-column:1/-1}
+  #eq-plantilla tbody td.cifra{text-align:left}
+  #eq-plantilla tbody td:not(:first-child)::before{content:attr(data-k);display:block;font-size:.62rem;font-weight:700;letter-spacing:.6px;text-transform:uppercase;color:var(--t3)}
+  #eq-partidos tbody td:nth-child(1){grid-column:1/-1}
+  .eq-tabla tbody tr.eq-grupo{display:block;padding:7px 12px;background:var(--bg2)}
+  .eq-tabla,.eq-tabla tbody{display:block;width:100%}
+  .eq-balance{display:block;float:none;margin:2px 0 0}
+  /* La lista de equipos: los números en tres columnas bajo el nombre. */
+  #vista-equipos tbody tr{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));column-gap:16px}
+  #vista-equipos tbody td{grid-column:1/-1}
+  #vista-equipos tbody td.cifra{grid-column:auto}
+  #vista-equipos tbody td.cifra.ancha{grid-column:1/-1}
+  #vista-equipos tbody td.cifra{white-space:nowrap}
+  #vista-equipos tbody td.ancha .sector{display:inline;margin-left:8px}
+  #vista-equipos tbody td.comp{display:block;text-align:left}
+  #vista-equipos tbody td.comp::before{display:block;margin-bottom:2px}
+}
+@media (max-width:560px){ #eq-datos{grid-template-columns:minmax(0,1fr)} #eq-datos dd{margin-bottom:4px} }
 #posible .acciones .izq{margin-right:auto}
 @media (max-width:640px){ .rejilla{grid-template-columns:minmax(0,1fr)} }
 /* Resultados */
@@ -647,6 +709,12 @@ dialog#descarga::backdrop{background:rgba(20,22,26,.45)}
       <button class="seccion" id="tab-jugadores" data-ir="jugadores" aria-controls="vista-jugadores">
         <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20.4 6.6 16 3a4 4 0 0 1-8 0L3.6 6.6a1 1 0 0 0-.2 1.3l1.6 2.6a1 1 0 0 0 1.3.4L8 10v10a1 1 0 0 0 1 1h6a1 1 0 0 0 1-1V10l1.7.9a1 1 0 0 0 1.3-.4l1.6-2.6a1 1 0 0 0-.2-1.3z"/></svg>
         Jugadores
+      </button>
+      </div>
+      <div class="grupo">
+      <button class="seccion" id="tab-equipos" data-ir="equipos" aria-controls="vista-equipos">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>
+        Equipos
       </button>
       </div>
       <div class="grupo">
@@ -957,6 +1025,28 @@ dialog#descarga::backdrop{background:rgba(20,22,26,.45)}
     <p class="msg" id="jugadores-msg"></p>
   </section>
 
+  <!-- Equipos del club por temporada: plantilla (de los jugadores) y
+       competición, clasificación y partidos (tabla equipos). Sólo tras Access. -->
+  <section id="vista-equipos" aria-label="Equipos" hidden>
+    <div class="resumen">
+      <div class="fila-mods">
+        <div class="filtros izq">
+          <input type="search" id="buscar-equipos" placeholder="Buscar equipo, competición, jugador…">
+          <select id="eq-temporada" aria-label="Temporada"></select>
+          <select id="eq-categoria" aria-label="Categoría"><option value="">Todas las categorías</option></select>
+        </div>
+        <span class="cuenta-tabla" id="equipos-cuenta"></span>
+      </div>
+    </div>
+    <div class="tabla-wrap"><table>
+      <thead id="cabeza-equipos"></thead>
+      <tbody id="cuerpo-equipos"></tbody>
+    </table></div>
+    <p class="aviso-clubes">Datos de la federación (RFEBM). PJ, G, E, P y puesto son los de la liga de cada equipo; los amistosos y torneos están en su ficha.</p>
+    <p class="aviso-clubes" id="equipos-nota" hidden>Falta cargar la tabla de equipos: por ahora sólo salen los equipos y sus plantillas, sin competición ni partidos.</p>
+    <p class="msg" id="equipos-msg"></p>
+  </section>
+
   <!-- Partidos de todos los equipos del club en una semana. Sólo tras Access. -->
   <!-- Imagen para redes con los partidos de una semana: el selector elige la
        semana y la imagen se dibuja en el navegador y se descarga en JPG. -->
@@ -1220,6 +1310,21 @@ dialog#descarga::backdrop{background:rgba(20,22,26,.45)}
   </div>
 </dialog>
 
+<dialog id="eq-dlg" aria-labelledby="eq-titulo">
+  <div class="caja">
+    <h2 id="eq-titulo">Equipo</h2>
+    <dl id="eq-datos"></dl>
+    <div class="eq-otras" id="eq-otras" hidden></div>
+    <h3 class="eq-sub" id="eq-plantilla-t">Plantilla</h3>
+    <div class="jug-tabla"><table id="eq-plantilla" class="eq-tabla"></table></div>
+    <h3 class="eq-sub" id="eq-partidos-t">Partidos</h3>
+    <div class="jug-tabla"><table id="eq-partidos" class="eq-tabla"></table></div>
+    <div class="acciones">
+      <button class="pri" id="eq-cerrar">Cerrar</button>
+    </div>
+  </div>
+</dialog>
+
 <dialog id="jug-dlg" aria-labelledby="jug-titulo">
   <div class="caja">
     <div class="jug-cabecera">
@@ -1275,10 +1380,10 @@ dialog#descarga::backdrop{background:rgba(20,22,26,.45)}
       return true;
     }).catch(function(){ m.className='msg bad'; m.textContent='No se han podido cargar los datos.'; return false; });
     return Promise.all([actual, cargarAnteriores(), cargarPatrocinadores(), cargarDossier(),
-      cargarCampanas(), cargarProspectos(), cargarClubes(), cargarJugadores(),
+      cargarCampanas(), cargarProspectos(), cargarClubes(), cargarJugadores(), cargarEquipos(),
       resultadosCargados && !document.getElementById('vista-resultados').hidden ? cargarResultados() : true])
       // El inicio se dibuja cuando ha llegado todo lo que cuenta.
-      .then(function(r){ pintarInicio(); return r.every(Boolean); });
+      .then(function(r){ pintarInicio(); pintarEquipos(); return r.every(Boolean); });
   }
 
   function cargarAnteriores(){
@@ -1409,6 +1514,7 @@ dialog#descarga::backdrop{background:rgba(20,22,26,.45)}
     posibles:  { tab: 'tab-posibles',  titulo: 'Candidatos',  hash: '#patrocinadores-candidatos' },
     clubes:    { tab: 'tab-clubes',    titulo: 'Clubes para el Torneo', hash: '#torneo-clubes' },
     jugadores: { tab: 'tab-jugadores', titulo: 'Jugadores', hash: '#jugadores' },
+    equipos: { tab: 'tab-equipos', titulo: 'Equipos', hash: '#equipos' },
     resultados: { tab: 'tab-resultados', titulo: 'Partidos', hash: '#resultados' },
     cartel: { tab: 'tab-cartel', titulo: 'Primer equipo', hash: '#primer-equipo' },
     mvp: { tab: 'tab-mvp', titulo: 'MVP del partido', hash: '#mvp' }
@@ -1750,6 +1856,7 @@ ${CAMPANAS_JS}
 ${PROSPECTOS_JS}
 ${CLUBES_JS}
 ${JUGADORES_JS}
+${EQUIPOS_JS}
 ${INICIO_JS}
 ${RESULTADOS_JS}
 ${GRAFICA_JS}
@@ -1763,6 +1870,7 @@ ${CARTEL_JS}
   else if (location.hash === '#patrocinadores-candidatos' || location.hash === '#patrocinadores-posibles') mostrar('posibles');
   else if (location.hash === '#torneo-clubes') mostrar('clubes');
   else if (location.hash === '#jugadores') mostrar('jugadores');
+  else if (location.hash === '#equipos') mostrar('equipos');
   else if (location.hash === '#resultados') mostrar('resultados');
   else if (location.hash === '#primer-equipo' || location.hash === '#partido') mostrar('cartel');
   else if (location.hash === '#mvp') mostrar('mvp');
