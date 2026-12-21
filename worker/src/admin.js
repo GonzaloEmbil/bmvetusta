@@ -402,15 +402,15 @@ dialog#club-dlg::backdrop{background:rgba(20,22,26,.45)}
 a.marca{color:inherit;text-decoration:none}
 a.marca:hover span{text-decoration:underline;text-underline-offset:3px}
 a.marca[aria-current] span{color:var(--t)}
-.inicio-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px}
-@media (max-width:1100px){ .inicio-grid{grid-template-columns:repeat(2,minmax(0,1fr))} }
+.inicio-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px}
+@media (min-width:1500px){ .inicio-grid{grid-template-columns:repeat(4,minmax(0,1fr))} }
 @media (max-width:700px){ .inicio-grid{grid-template-columns:minmax(0,1fr)} }
 .ini-tarjeta{border:1px solid var(--l);border-radius:14px;padding:18px 18px 12px;background:var(--bg);min-width:0}
 .ini-tarjeta h2{margin:0;font-size:.78rem;font-weight:800;letter-spacing:.06em;text-transform:uppercase;color:var(--t3)}
 .ini-cifra{display:flex;align-items:baseline;gap:10px;flex-wrap:wrap;margin:6px 0 10px}
 .ini-cifra .cifra-grande{font-size:2.1rem;line-height:1;font-weight:800;letter-spacing:-.02em;color:var(--t)}
 .ini-cifra .delta{font-size:.84rem;color:var(--t2)}
-.ini-graf{display:block;width:100%;height:auto}
+.ini-graf{display:block;width:100%;height:190px}
 .ini-graf .rejilla{stroke:var(--l);stroke-width:1}
 .ini-graf .base{stroke:var(--l2);stroke-width:1}
 .ini-graf .eje{font-size:11.5px;fill:var(--t3)}
@@ -715,6 +715,11 @@ dialog#descarga::backdrop{background:rgba(20,22,26,.45)}
         <h2 id="ini-abonados-t">Abonados</h2>
         <div class="ini-cifra"><b class="cifra-grande">—</b><span class="delta"></span></div>
         <svg class="ini-graf" role="img" aria-label="Abonados por temporada"></svg>
+      </section>
+      <section class="ini-tarjeta" id="ini-ingresos" aria-labelledby="ini-ingresos-t">
+        <h2 id="ini-ingresos-t">Ingresos por abonados</h2>
+        <div class="ini-cifra"><b class="cifra-grande">—</b><span class="delta"></span></div>
+        <svg class="ini-graf" role="img" aria-label="Ingresos por abonados por temporada"></svg>
       </section>
     </div>
     <div class="ini-tip" id="ini-tip" role="presentation" hidden></div>
@@ -1346,6 +1351,7 @@ dialog#descarga::backdrop{background:rgba(20,22,26,.45)}
     if (vista === 'resultados' && !resultadosCargados) cargarResultados();
     if (vista === 'cartel') ctCargar();
     if (vista === 'mvp') mvpCargar();
+    if (vista === 'inicio') redibujarInicio();
     encajarTabla();
   }
 
