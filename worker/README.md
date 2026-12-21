@@ -191,6 +191,29 @@ estado o notas. El script se niega a escribir el SQL dentro del repositorio.
 No es una lista para campañas: se escribe a cada club por separado, desde el
 correo del club.
 
+### Jugadores
+
+La pestaña **Jugadores › Plantillas** (`src/jugadores.js` y
+`src/jugadores-panel.js`) muestra los jugadores de los equipos del club,
+temporada a temporada o todas juntas (un jugador por fila, con los números
+sumados). Al pulsar un jugador se abre su ficha: foto, nacimiento, equipos y
+números de cada temporada y competiciones. El panel sólo los lee.
+
+Salen de la API abierta de la RFEBM (la plantilla de cada equipo en
+`/ws/equipo` y la ficha de cada jugador en `/ws/jugador`). La mayoría son
+**menores**: los datos viven sólo en D1 (tabla `jugadores`), **nunca en el
+repositorio**. Se cargan desde los CSV por temporada que se preparan fuera
+del repositorio (`jugadores-vetusta-AAAA-AA.csv`):
+
+```bash
+python3 -I worker/scripts/importar-jugadores.py "Claude outputs" /tmp/jugadores.sql
+npx wrangler d1 execute bmvetusta-abonados --remote --file /tmp/jugadores.sql --config worker/wrangler.toml
+rm /tmp/jugadores.sql
+```
+
+Cada carga sustituye la tabla entera. El script se niega a escribir el SQL
+dentro del repositorio.
+
 ## Consultar las altas
 
 Todas, en CSV: con la sesión del panel abierta, se descargan desde el

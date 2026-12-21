@@ -137,6 +137,36 @@ CREATE TABLE IF NOT EXISTS clubes_torneo (
   actualizado_por TEXT NOT NULL DEFAULT ''
 );
 
+-- Jugadores de los equipos del club, una fila por jugador y temporada
+-- (pestaña «Jugadores › Plantillas»). Salen de la API abierta de la RFEBM
+-- (plantilla de cada equipo y ficha de cada jugador). La mayoría son menores:
+-- los datos no están en el repositorio y sólo se ven tras Access. Se carga con
+-- scripts/importar-jugadores.py, que sustituye la tabla entera (el panel no
+-- edita nada).
+CREATE TABLE IF NOT EXISTS jugadores (
+  id_jugador        TEXT    NOT NULL,          -- id de persona en la RFEBM
+  temporada         TEXT    NOT NULL,          -- '2026/27'
+  orden             INTEGER NOT NULL DEFAULT 0,-- puesto en la temporada: por equipo (de mayor a menor) y apellidos
+  apellidos         TEXT    NOT NULL DEFAULT '',
+  nombre            TEXT    NOT NULL DEFAULT '',
+  fecha_nacimiento  TEXT    NOT NULL DEFAULT '',-- AAAA-MM-DD
+  equipos           TEXT    NOT NULL DEFAULT '',-- equipos del club, separados por «; » (con «(invitado)»)
+  categoria         TEXT    NOT NULL DEFAULT '',
+  otros_equipos     TEXT    NOT NULL DEFAULT '',-- equipos de fuera del club (selecciones…)
+  partidos          INTEGER NOT NULL DEFAULT 0,
+  goles             INTEGER NOT NULL DEFAULT 0,
+  minutos           INTEGER NOT NULL DEFAULT 0,
+  amonestaciones    INTEGER NOT NULL DEFAULT 0,
+  exclusiones       INTEGER NOT NULL DEFAULT 0,
+  descalificaciones INTEGER NOT NULL DEFAULT 0,
+  competiciones     TEXT    NOT NULL DEFAULT '',-- «Competición (N p, M g)», separadas por «; »
+  temporadas_federado INTEGER NOT NULL DEFAULT 0,
+  primera_temporada TEXT    NOT NULL DEFAULT '',-- primera temporada federado, en cualquier club
+  foto              TEXT    NOT NULL DEFAULT '',-- URL de la foto en balonmano.isquad.es
+  importado         TEXT    NOT NULL DEFAULT '',-- ISO UTC de la carga
+  PRIMARY KEY (id_jugador, temporada)
+);
+
 -- Contactos sueltos para campañas que no son abonados de ninguna temporada
 -- (lista «Otros»): por ejemplo, quien empezó el alta en Cluber sin llegar a
 -- pagar. Siguen la misma regla que los abonados: sólo reciben campañas si

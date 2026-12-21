@@ -21,6 +21,7 @@ import { DESCARGAS_JS } from './descargas.js';
 import { CAMPANAS_JS } from './campanas-panel.js';
 import { PROSPECTOS_JS } from './prospectos-panel.js';
 import { CLUBES_JS } from './clubes-panel.js';
+import { JUGADORES_JS } from './jugadores-panel.js';
 import { RESULTADOS_JS } from './resultados-panel.js';
 import { GRAFICA_JS } from './grafica-panel.js';
 import { MVP_JS } from './mvp-panel.js';
@@ -396,6 +397,42 @@ dialog#club-dlg::backdrop{background:rgba(20,22,26,.45)}
 #club-dlg .rejilla textarea{min-height:90px}
 #club-dlg .acciones{justify-content:flex-end;align-items:center}
 @media (max-width:560px){ #club-datos{grid-template-columns:minmax(0,1fr)} #club-datos dd{margin-bottom:6px} }
+/* Jugadores */
+.fila-jug{cursor:pointer}
+#vista-jugadores td{vertical-align:top}
+#vista-jugadores .cifra{text-align:right;font-variant-numeric:tabular-nums}
+@media (min-width:769px){ #vista-jugadores td.equipos-jug{white-space:normal;min-width:160px} }
+dialog#jug-dlg{border:0;border-radius:16px;padding:0;width:min(94vw,820px);max-height:92vh;color:var(--t);box-shadow:0 24px 64px rgba(0,0,0,.28)}
+dialog#jug-dlg::backdrop{background:rgba(20,22,26,.45)}
+#jug-dlg .caja{padding:24px}
+#jug-dlg h2{margin:2px 0 10px;font-size:1.15rem}
+.jug-cabecera{display:flex;gap:18px;align-items:flex-start;margin-bottom:16px}
+#jug-foto{flex:0 0 auto;width:84px;height:84px;border-radius:12px;object-fit:cover;background:var(--bg2)}
+#jug-datos{display:grid;grid-template-columns:max-content minmax(0,1fr);gap:4px 14px;margin:0;font-size:.88rem}
+#jug-datos dt{font-weight:800;color:var(--t3)}
+#jug-datos dd{margin:0;overflow-wrap:anywhere}
+.jug-tabla{overflow-x:auto;margin-bottom:16px;border:1px solid var(--l);border-radius:10px}
+#jug-temporadas{width:100%;border-collapse:collapse;font-size:.86rem}
+#jug-temporadas th,#jug-temporadas td{padding:8px 10px;border-bottom:1px solid var(--l);text-align:left;vertical-align:top}
+#jug-temporadas tbody tr:last-child td{border-bottom:0}
+#jug-temporadas th{font-size:.74rem;text-transform:uppercase;letter-spacing:.04em;color:var(--t3);background:var(--bg2)}
+#jug-temporadas .cifra{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+#jug-temporadas details{margin-top:4px;font-size:.8rem;color:var(--t3)}
+#jug-temporadas summary{cursor:pointer}
+#jug-temporadas ul{margin:4px 0 0;padding-left:18px}
+#jug-dlg .acciones{justify-content:flex-end}
+/* En el móvil cada temporada de la ficha es un bloque: temporada y equipo
+   arriba y los números en tres columnas, con su nombre encima. */
+@media (max-width:768px){
+  #jug-temporadas tbody tr{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px 12px;margin:0;padding:12px;border:0;border-bottom:1px solid var(--l);border-radius:0}
+  #jug-temporadas tbody tr:last-child{border-bottom:0}
+  #jug-temporadas tbody td{display:block;order:0;padding:0;border:0;text-align:left}
+  #jug-temporadas tbody td:nth-child(-n+2){grid-column:1/-1}
+  #jug-temporadas tbody td.cifra{text-align:left}
+  #jug-temporadas tbody td::before{content:attr(data-k);display:block;font-size:.62rem;font-weight:700;letter-spacing:.6px;text-transform:uppercase;color:var(--t3)}
+  #jug-temporadas tbody td:nth-child(-n+2)::before{content:none}
+}
+@media (max-width:560px){ .jug-cabecera{flex-direction:column} #jug-datos{grid-template-columns:minmax(0,1fr)} #jug-datos dd{margin-bottom:4px} }
 #posible .acciones .izq{margin-right:auto}
 @media (max-width:640px){ .rejilla{grid-template-columns:minmax(0,1fr)} }
 /* Resultados */
@@ -597,6 +634,16 @@ dialog#descarga::backdrop{background:rgba(20,22,26,.45)}
         <button class="sub" id="tab-clubes" data-vista="clubes" aria-controls="vista-clubes">Clubes</button>
       </div>
       </div>
+      <!-- Sólo tras Access: la mayoría de los jugadores son menores. -->
+      <div class="grupo">
+      <button class="seccion" data-ir="jugadores">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20.4 6.6 16 3a4 4 0 0 1-8 0L3.6 6.6a1 1 0 0 0-.2 1.3l1.6 2.6a1 1 0 0 0 1.3.4L8 10v10a1 1 0 0 0 1 1h6a1 1 0 0 0 1-1V10l1.7.9a1 1 0 0 0 1.3-.4l1.6-2.6a1 1 0 0 0-.2-1.3z"/></svg>
+        Jugadores
+      </button>
+      <div class="subs">
+        <button class="sub" id="tab-jugadores" data-vista="jugadores" aria-controls="vista-jugadores">Plantillas</button>
+      </div>
+      </div>
       <div class="grupo" id="sec-resultados">
       <button class="seccion" data-ir="resultados">
         <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><path d="m8.6 13.5 6.8 4M15.4 6.5l-6.8 4"/></svg>
@@ -781,6 +828,27 @@ dialog#descarga::backdrop{background:rgba(20,22,26,.45)}
     </table></div>
     <p class="aviso-clubes">Escribe a cada club por separado, desde el correo del club. Muchos correos y teléfonos son de personas: no los uses para envíos masivos ni en Campañas.</p>
     <p class="msg" id="clubes-msg"></p>
+  </section>
+
+  <!-- Jugadores de los equipos del club, de la API de la RFEBM. Sólo tras
+       Access: la mayoría son menores y los datos no están en el repositorio. -->
+  <section id="vista-jugadores" aria-label="Jugadores" hidden>
+    <div class="resumen">
+      <div class="fila-mods">
+        <div class="filtros izq">
+          <input type="search" id="buscar-jugadores" placeholder="Buscar jugador, equipo…">
+          <select id="jug-temporada" aria-label="Temporada"></select>
+          <select id="jug-equipo" aria-label="Equipo"><option value="">Todos los equipos</option></select>
+        </div>
+        <span class="cuenta-tabla" id="jugadores-cuenta"></span>
+      </div>
+    </div>
+    <div class="tabla-wrap"><table>
+      <thead id="cabeza-jugadores"></thead>
+      <tbody id="cuerpo-jugadores"></tbody>
+    </table></div>
+    <p class="aviso-clubes">Datos de la federación (RFEBM). La mayoría son menores: no los compartas fuera del club.</p>
+    <p class="msg" id="jugadores-msg"></p>
   </section>
 
   <!-- Partidos de todos los equipos del club en una semana. Sólo tras Access. -->
@@ -1039,6 +1107,19 @@ dialog#descarga::backdrop{background:rgba(20,22,26,.45)}
   </div>
 </dialog>
 
+<dialog id="jug-dlg" aria-labelledby="jug-titulo">
+  <div class="caja">
+    <div class="jug-cabecera">
+      <img id="jug-foto" alt="" width="84" height="84" hidden>
+      <div><h2 id="jug-titulo">Jugador</h2><dl id="jug-datos"></dl></div>
+    </div>
+    <div class="jug-tabla"><table id="jug-temporadas"></table></div>
+    <div class="acciones">
+      <button class="pri" id="jug-cerrar">Cerrar</button>
+    </div>
+  </div>
+</dialog>
+
 <script>
 (function(){
   'use strict';
@@ -1081,7 +1162,7 @@ dialog#descarga::backdrop{background:rgba(20,22,26,.45)}
       return true;
     }).catch(function(){ m.className='msg bad'; m.textContent='No se han podido cargar los datos.'; return false; });
     return Promise.all([actual, cargarAnteriores(), cargarPatrocinadores(),
-      cargarCampanas(), cargarProspectos(), cargarClubes(),
+      cargarCampanas(), cargarProspectos(), cargarClubes(), cargarJugadores(),
       resultadosCargados && !document.getElementById('vista-resultados').hidden ? cargarResultados() : true])
       .then(function(r){ return r.every(Boolean); });
   }
@@ -1196,6 +1277,7 @@ dialog#descarga::backdrop{background:rgba(20,22,26,.45)}
     patro2526: { tab: 'tab-patro2526', titulo: 'Patrocinadores 2025/2026', hash: '#patrocinadores-2025-26' },
     posibles:  { tab: 'tab-posibles',  titulo: 'Candidatos',  hash: '#patrocinadores-candidatos' },
     clubes:    { tab: 'tab-clubes',    titulo: 'Clubes para el Torneo', hash: '#torneo-clubes' },
+    jugadores: { tab: 'tab-jugadores', titulo: 'Jugadores', hash: '#jugadores' },
     resultados: { tab: 'tab-resultados', titulo: 'Partidos', hash: '#resultados' },
     cartel: { tab: 'tab-cartel', titulo: 'Primer equipo', hash: '#primer-equipo' },
     mvp: { tab: 'tab-mvp', titulo: 'MVP del partido', hash: '#mvp' }
@@ -1517,6 +1599,7 @@ ${DESCARGAS_JS}
 ${CAMPANAS_JS}
 ${PROSPECTOS_JS}
 ${CLUBES_JS}
+${JUGADORES_JS}
 ${RESULTADOS_JS}
 ${GRAFICA_JS}
 ${MVP_JS}
@@ -1528,6 +1611,7 @@ ${CARTEL_JS}
   else if (location.hash === '#patrocinadores-2025-26') mostrar('patro2526');
   else if (location.hash === '#patrocinadores-candidatos' || location.hash === '#patrocinadores-posibles') mostrar('posibles');
   else if (location.hash === '#torneo-clubes') mostrar('clubes');
+  else if (location.hash === '#jugadores') mostrar('jugadores');
   else if (location.hash === '#resultados') mostrar('resultados');
   else if (location.hash === '#primer-equipo' || location.hash === '#partido') mostrar('cartel');
   else if (location.hash === '#mvp') mostrar('mvp');
