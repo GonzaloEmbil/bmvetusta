@@ -56,8 +56,8 @@ binding = "IMAGENES"
 bucket_name = "bmvetusta-archivos"
 
 # ── Archivos privados ──
-# Lo que sólo se ve desde el panel (hoy, el dossier de patrocinio). No está en
-# el repositorio: scripts/dossier.mjs lo deja en worker/privado/ y sube con
+# Lo que sólo se ve desde el panel (los dossiers del Inicio). No está en el
+# repositorio: scripts/dossier.mjs lo deja en worker/privado/ y sube con
 # `wrangler deploy`. run_worker_first es imprescindible: sin él, Cloudflare
 # serviría estos archivos directamente en cualquiera de las rutas, sin pasar
 # por Access. Con él, sólo los entrega el código (src/dossier.js).

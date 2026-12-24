@@ -334,35 +334,55 @@ cuenta en Inicio). Si la tabla no existe todavía, la sección sale igual con
 los equipos y sus plantillas, sin competición ni partidos. La primera vez
 hay que crear la tabla con su `CREATE TABLE` de `schema.sql`.
 
-### Dossier de patrocinio
+### Dossiers
 
-En **Patrocinadores** (temporada 2026/2027) hay dos botones, **Ver dossier**
-y **Descargar**, con la fecha y el tamaño del PDF que está subido. El dossier
-lo entrega el propio panel (`/admin/dossier`, en `src/dossier.js`), detrás de
-Cloudflare Access: **no está en el repositorio** ni en la web pública.
+En el **Inicio** del panel salen los tres dossiers del club, cada uno en una
+tarjeta con su portada como vista previa, la fecha y el peso, y dos botones:
+**Ver** (el PDF en otra pestaña, con el visor del navegador) y **Descargar**.
+El de patrocinio sale también en **Patrocinadores** (temporada 2026/2027).
 
-Para subir un dossier nuevo (sustituye al anterior):
+| Dossier | Clave |
+|---|---|
+| Dossier Patrocinadores | `patrocinio` |
+| Dossier Institucional | `institucional` |
+| Dossier Escuelas | `escuelas` |
+
+Los entrega el propio panel (`/admin/dossier/<clave>`, y la portada en
+`/admin/dossier/<clave>/portada`, en `src/dossier.js`), detrás de Cloudflare
+Access: **no están en el repositorio** ni en la web pública. La lista y los
+títulos están en `DOSSIERS` (`src/dossier.js`).
+
+Para subir uno nuevo (sustituye al anterior de esa clave):
 
 ```bash
-node worker/scripts/dossier.mjs ~/Downloads/Dossier_Patrocinadores.pdf
+node worker/scripts/dossier.mjs institucional ~/Downloads/Dossier_Institucional.pdf
 npx wrangler deploy --config worker/wrangler.toml
 ```
 
 El script deja el PDF en `worker/privado/`, una carpeta que git ignora, y
 viaja a Cloudflare con el despliegue como recurso del Worker (`[assets]` en
-`wrangler.toml`). Dos cosas que conviene saber:
+`wrangler.toml`). Conviene saber:
 
+- **Pesa lo que pese el PDF que se le pasa.** Los que salen de Canva o de
+  imprimir desde el navegador traen las fotos a tamaño completo (20–25 MB).
+  Los tres que hay ahora llevan las fotos reducidas a 1600 px en JPEG
+  (calidad 80): 4,2 MB, 3,7 MB y 2,0 MB, con el texto y los dibujos intactos.
+  Las versiones reducidas de los dossiers institucional y de escuelas están
+  en `Claude outputs/`.
 - **Va en trozos.** Cloudflare no admite recursos de más de 25 MiB, así que el
   script parte el PDF en trozos de 20 MiB y escribe un índice
-  (`dossier.json`); el Worker los sirve uno detrás de otro. El nombre con el
-  que se descarga es el del archivo que se le pasa al script.
+  (`dossier-<clave>.json`); el Worker los sirve uno detrás de otro. El nombre
+  con el que se descarga es el del archivo que se le pasa al script.
+- **La portada** (la primera página, en JPEG) la saca `sips`, que viene con
+  macOS. En otro sistema el dossier sale igual, con un icono en vez de la
+  portada.
 - **`run_worker_first = true` no se quita.** Sin esa línea, Cloudflare
   serviría lo que hay en `worker/privado/` directamente en cualquiera de las
   rutas del Worker, sin pasar por Access.
 
-Si se despliega desde un ordenador que no tiene el PDF en `worker/privado/`
-(un clon recién hecho), el panel se queda sin dossier y los botones no salen:
-hay que volver a pasar el script antes de desplegar.
+Si se despliega desde un ordenador que no tiene los PDF en `worker/privado/`
+(un clon recién hecho), los dossiers que falten salen como «Todavía no está
+subido»: hay que volver a pasar el script antes de desplegar.
 
 ## Consultar las altas
 

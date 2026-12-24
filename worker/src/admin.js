@@ -447,6 +447,30 @@ a.marca[aria-current] span{color:var(--t)}
 .ini-graf .cifra-col{font-size:11.5px;font-weight:800;fill:var(--t)}
 .ini-graf .zona{cursor:default}
 .ini-tip{position:fixed;z-index:50;pointer-events:none;padding:6px 10px;border-radius:8px;background:var(--t);color:#fff;font-size:.8rem;font-weight:700;white-space:nowrap;box-shadow:0 6px 18px rgba(0,0,0,.18)}
+/* Dossiers del Inicio: una tarjeta por PDF, con la portada como vista previa. */
+.ini-dossiers{margin:0 0 16px}
+.ini-dossiers>h2{margin:0 0 10px;font-size:.78rem;font-weight:800;letter-spacing:.06em;text-transform:uppercase;color:var(--t3)}
+.dossiers-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px}
+.dossier-tarjeta{display:flex;flex-direction:column;border:1px solid var(--l);border-radius:14px;background:var(--bg);overflow:hidden;min-width:0}
+.dossier-portada{display:grid;place-items:center;aspect-ratio:16/10;padding:16px;background:var(--bg2);border-bottom:1px solid var(--l);color:var(--t3);overflow:hidden}
+.dossier-portada img{display:block;max-width:100%;max-height:100%;min-height:0;object-fit:contain;border-radius:3px;box-shadow:0 4px 14px rgba(0,0,0,.2);transition:transform .15s}
+a.dossier-portada:hover img{transform:scale(1.03)}
+.dossier-pie{display:flex;flex-direction:column;gap:3px;flex:1;padding:14px 16px 16px}
+.dossier-pie h3{margin:0;font-size:1rem;font-weight:800;color:var(--t)}
+.dossier-pie p{margin:0;font-size:.84rem;color:var(--t3)}
+.dossier-botones{display:flex;gap:8px;margin-top:auto;padding-top:12px}
+.dossier-botones a.boton{flex:1 1 0;justify-content:center}
+.dossier-tarjeta.no-subido .dossier-portada{opacity:.5}
+@media (max-width:900px){ .dossiers-grid{grid-template-columns:minmax(0,1fr)} }
+/* Móvil: portada a la izquierda y datos a la derecha, para que las tres
+   tarjetas no empujen los gráficos tres pantallas más abajo. */
+@media (max-width:560px){
+  .dossier-tarjeta{flex-direction:row}
+  .dossier-portada{width:38%;flex:none;aspect-ratio:auto;padding:10px;border-bottom:0;border-right:1px solid var(--l)}
+  .dossier-pie{padding:12px}
+  .dossier-botones{flex-direction:column}
+  .dossier-botones a.boton{flex:none;height:38px}
+}
 /* Jugadores */
 .fila-jug{cursor:pointer}
 #vista-jugadores td{vertical-align:top}
@@ -789,8 +813,16 @@ dialog#descarga::backdrop{background:rgba(20,22,26,.45)}
     <h1 id="titulo">Inicio</h1>
   </header>
   <main>
-  <!-- Inicio: evolución por temporada de jugadores, equipos y abonados. -->
+  <!-- Inicio: los dossiers del club y la evolución por temporada de
+       jugadores, equipos y abonados. -->
   <section id="vista-inicio" aria-label="Inicio">
+    <!-- Dossiers: los PDF que se mandan a empresas, instituciones y colegios,
+         con la portada como vista previa. Los sirve el propio panel
+         (/admin/dossier/<id>), no la web pública. -->
+    <section class="ini-dossiers" id="ini-dossiers" aria-labelledby="ini-dossiers-t" hidden>
+      <h2 id="ini-dossiers-t">Dossiers</h2>
+      <div class="dossiers-grid" id="dossiers-grid"></div>
+    </section>
     <div class="inicio-grid">
       <section class="ini-tarjeta" id="ini-jugadores" aria-labelledby="ini-jugadores-t">
         <h2 id="ini-jugadores-t">Jugadores federados</h2>
@@ -925,12 +957,13 @@ dialog#descarga::backdrop{background:rgba(20,22,26,.45)}
             <option value="patro2526">Temporada 2025/2026</option>
           </select>
         </div>
-        <!-- Dossier de patrocinio: lo sirve el propio panel (/admin/dossier),
-             no la web pública. Sólo se enseña si hay uno subido. -->
+        <!-- Dossier de patrocinio (también en el Inicio, con los otros dos):
+             lo sirve el propio panel, no la web pública. Sólo se enseña si
+             hay uno subido. -->
         <div class="filtros dossier" id="dossier-caja" hidden>
           <span class="dossier-info" id="dossier-info"></span>
-          <a class="boton" href="/admin/dossier" target="_blank" rel="noopener"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M14 3v5h5M9 13h6M9 17h6"/></svg>Ver dossier</a>
-          <a class="boton pri" href="/admin/dossier?descargar=1"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v12M7 10l5 5 5-5M5 21h14"/></svg>Descargar</a>
+          <a class="boton" href="/admin/dossier/patrocinio" target="_blank" rel="noopener"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M14 3v5h5M9 13h6M9 17h6"/></svg>Ver dossier</a>
+          <a class="boton pri" href="/admin/dossier/patrocinio?descargar=1"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v12M7 10l5 5 5-5M5 21h14"/></svg>Descargar</a>
         </div>
       </div>
     </div>
@@ -1402,7 +1435,7 @@ dialog#descarga::backdrop{background:rgba(20,22,26,.45)}
       pintar();
       return true;
     }).catch(function(){ m.className='msg bad'; m.textContent='No se han podido cargar los datos.'; return false; });
-    return Promise.all([actual, cargarAnteriores(), cargarPatrocinadores(), cargarDossier(),
+    return Promise.all([actual, cargarAnteriores(), cargarPatrocinadores(), cargarDossiers(),
       cargarCampanas(), cargarProspectos(), cargarClubes(), cargarJugadores(), cargarEquipos(),
       resultadosCargados && !document.getElementById('vista-resultados').hidden ? cargarResultados() : true])
       // El inicio se dibuja cuando ha llegado todo lo que cuenta.
@@ -1434,17 +1467,20 @@ dialog#descarga::backdrop{background:rgba(20,22,26,.45)}
     }).catch(function(){ m.className='msg bad'; m.textContent='No se han podido cargar los patrocinadores.'; return false; });
   }
 
-  // Dossier de patrocinio. Si no hay ninguno subido (o la consulta falla), los
-  // botones no salen; no es un error de carga del panel.
-  function cargarDossier(){
+  // Dossiers: las tarjetas del Inicio y, el de patrocinio, también los botones
+  // de Patrocinadores. Si no hay ninguno subido (o la consulta falla), no
+  // salen; no es un error de carga del panel.
+  function cargarDossiers(){
     var caja = document.getElementById('dossier-caja');
-    return api('/admin/dossier/info').then(function(r){ return r.json(); }).then(function(j){
-      var d = j.dossier;
+    return api('/admin/dossiers').then(function(r){ return r.json(); }).then(function(j){
+      var lista = j.dossiers || [];
+      pintarDossiers(lista);
+      var d = lista.filter(function(x){ return x.id === 'patrocinio' && x.archivo; })[0];
       caja.hidden = !d;
       if (d) document.getElementById('dossier-info').textContent =
-        'Dossier del ' + fecha(d.fecha) + ' · ' + (d.bytes / 1048576).toFixed(1).replace('.', ',') + ' MB';
+        'Dossier del ' + fecha(d.fecha) + ' · ' + megas(d.bytes);
       return true;
-    }).catch(function(){ caja.hidden = true; return true; });
+    }).catch(function(){ caja.hidden = true; pintarDossiers([]); return true; });
   }
 
   function pintarPatrocinadores(vista){
