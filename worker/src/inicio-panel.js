@@ -144,12 +144,9 @@ export const INICIO_JS = String.raw`
   }
 
   // ── Dossiers ──
-  // Una tarjeta por dossier: la portada como vista previa (lleva al PDF), la
-  // fecha y el peso, y los botones Ver (el PDF en otra pestaña, con el visor
-  // del navegador) y Descargar. Los que no están subidos salen apagados, para
-  // que se vea que falta alguno. La lista viene de /admin/dossiers.
-  function megas(b){ return (b / 1048576).toFixed(1).replace('.', ',') + ' MB'; }
-  var ICONO_DOC = '<svg width="44" height="44" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M14 3v5h5M9 13h6M9 17h6"/></svg>';
+  // Una tarjeta por dossier: la portada como vista previa y los botones Ver
+  // (el PDF en su dirección pública, en otra pestaña, con el visor del
+  // navegador) y Descargar. La lista viene de /admin/dossiers.
   var ICONO_VER = '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg>';
   var ICONO_BAJAR = '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v12M7 10l5 5 5-5M5 21h14"/></svg>';
 
@@ -158,22 +155,15 @@ export const INICIO_JS = String.raw`
     seccion.hidden = !lista.length;
     document.getElementById('dossiers-grid').innerHTML = lista.map(function(d){
       var titulo = esc(d.titulo);
-      if (!d.archivo) {
-        return '<article class="dossier-tarjeta no-subido">' +
-          '<div class="dossier-portada">' + ICONO_DOC + '</div>' +
-          '<div class="dossier-pie"><h3>' + titulo + '</h3><p>Todavía no está subido.</p></div></article>';
-      }
-      var url = '/admin/dossier/' + encodeURIComponent(d.id);
-      var portada = d.portada
-        ? '<img src="' + url + '/portada" alt="Portada del ' + titulo + '" loading="lazy">'
-        : ICONO_DOC;
+      var ver = esc(d.url);
+      var propia = '/admin/dossier/' + encodeURIComponent(d.id);
       return '<article class="dossier-tarjeta">' +
-        '<a class="dossier-portada" href="' + url + '" target="_blank" rel="noopener" title="Ver el ' + titulo + '">' + portada + '</a>' +
+        '<a class="dossier-portada" href="' + ver + '" target="_blank" rel="noopener" title="Ver el ' + titulo + '">' +
+          '<img src="' + propia + '/portada" alt="Portada del ' + titulo + '" loading="lazy"></a>' +
         '<div class="dossier-pie"><h3>' + titulo + '</h3>' +
-          '<p>PDF · ' + megas(d.bytes) + (d.fecha ? ' · ' + fecha(d.fecha) : '') + '</p>' +
           '<div class="dossier-botones">' +
-            '<a class="boton" href="' + url + '" target="_blank" rel="noopener">' + ICONO_VER + 'Ver</a>' +
-            '<a class="boton pri" href="' + url + '?descargar=1">' + ICONO_BAJAR + 'Descargar</a>' +
+            '<a class="boton" href="' + ver + '" target="_blank" rel="noopener">' + ICONO_VER + 'Ver</a>' +
+            '<a class="boton pri" href="' + propia + '?descargar=1">' + ICONO_BAJAR + 'Descargar</a>' +
           '</div>' +
         '</div></article>';
     }).join('');

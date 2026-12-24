@@ -30,6 +30,7 @@
 
 import { TEMPORADA, TEMPORADA_ANTERIOR } from './temporadas.js';
 import { renovacion } from './renovacion.js';
+import { DOSSIERS, urlDossier } from './dossier.js';
 
 // Dirección pública del Worker: la de la zona privada exige Access, así que
 // las imágenes y el enlace de baja tienen que colgar de esta.
@@ -637,12 +638,9 @@ export async function campanasProgramadas(env) {
 
 const CLAVE_IMAGEN = /^campanas\/[0-9a-f-]{36}\.(png|jpg|webp|gif)$/;
 
-// Adjuntos: uno por campaña. O un archivo de la web pública del club (los de
-// esta lista), o uno subido al almacén (R2), servido en /adjuntos/.
-export const ADJUNTOS_WEB = [
-  { url: 'https://balonmanovetusta.com/dossier/Dossier-BM-Vetusta-2026-2027.pdf', nombre: 'Dossier-BM-Vetusta-2026-2027.pdf', titulo: 'Dossier de patrocinio 2026/2027' },
-  { url: 'https://balonmanovetusta.com/dossier/Dossier-IV-Torneo-BM-Vetusta-2027.pdf', nombre: 'Dossier-IV-Torneo-BM-Vetusta-2027.pdf', titulo: 'Dossier del IV Torneo' },
-];
+// Adjuntos: uno por campaña. O un archivo de la web pública del club (los
+// dossiers, src/dossier.js), o uno subido al almacén (R2), servido en /adjuntos/.
+export const ADJUNTOS_WEB = DOSSIERS.map((d) => ({ url: urlDossier(d), nombre: d.archivo, titulo: d.titulo }));
 const TIPOS_ADJUNTO = {
   'application/pdf': 'pdf', 'image/png': 'png', 'image/jpeg': 'jpg',
   'application/vnd.openxmlformats-officedocument.wordprocessingml.document': 'docx',

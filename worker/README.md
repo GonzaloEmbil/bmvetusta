@@ -176,8 +176,9 @@ estado de los clubes.
 
 Cada campaña puede llevar **un archivo adjunto** (campo «Adjunto» del editor):
 
-- **Los dossiers de la web** (`ADJUNTOS_WEB` en `src/campanas.js`): el de
-  patrocinio y el del torneo. Siempre disponibles.
+- **Los dossiers de la web** (`ADJUNTOS_WEB` en `src/campanas.js`, sacados de
+  `DOSSIERS` en `src/dossier.js`): patrocinio, torneo, institucional y
+  escuelas. Siempre disponibles.
 - **Un archivo propio** (PDF, PNG, JPG, Word, Excel o PowerPoint, hasta
   10 MB) con «Subir archivo». Se guarda en el mismo almacén R2 que las
   imágenes (`IMAGENES`) y se sirve en `altas.balonmanovetusta.com/adjuntos/`.
@@ -336,53 +337,48 @@ hay que crear la tabla con su `CREATE TABLE` de `schema.sql`.
 
 ### Dossiers
 
-En el **Inicio** del panel salen los tres dossiers del club, cada uno en una
-tarjeta con su portada como vista previa, la fecha y el peso, y dos botones:
-**Ver** (el PDF en otra pestaña, con el visor del navegador) y **Descargar**.
-El de patrocinio sale también en **Patrocinadores** (temporada 2026/2027).
+Los cuatro dossiers del club están en la web pública, cada uno con una
+dirección fija para compartirla:
 
-| Dossier | Clave |
-|---|---|
-| Dossier Patrocinadores | `patrocinio` |
-| Dossier Institucional | `institucional` |
-| Dossier Escuelas | `escuelas` |
+| Dossier | Clave | Dirección |
+|---|---|---|
+| Dossier Patrocinadores | `patrocinio` | `balonmanovetusta.com/dossier/Dossier-BM-Vetusta.pdf` |
+| Dossier IV Torneo | `torneo` | `balonmanovetusta.com/dossier/Dossier-IV-Torneo-BM-Vetusta-2027.pdf` |
+| Dossier Institucional | `institucional` | `balonmanovetusta.com/dossier/Dossier-Institucional-BM-Vetusta.pdf` |
+| Dossier Escuelas | `escuelas` | `balonmanovetusta.com/dossier/Dossier-Escuelas-BM-Vetusta.pdf` |
 
-Los entrega el propio panel (`/admin/dossier/<clave>`, y la portada en
-`/admin/dossier/<clave>/portada`, en `src/dossier.js`), detrás de Cloudflare
-Access: **no están en el repositorio** ni en la web pública. La lista y los
-títulos están en `DOSSIERS` (`src/dossier.js`).
+En el **Inicio** del panel sale cada uno en una tarjeta con su portada como
+vista previa y dos botones: **Ver** (abre la dirección pública) y
+**Descargar** (pasa por el panel, `/admin/dossier/<clave>?descargar=1`, porque
+un enlace a otro dominio no puede forzar la descarga). El de patrocinio sale
+también en **Patrocinadores**. En **Campañas** los cuatro se pueden adjuntar,
+y el correo se lleva el PDF desde su dirección pública. La lista, los títulos
+y los nombres de archivo están en `DOSSIERS` (`src/dossier.js`).
 
-Para subir uno nuevo (sustituye al anterior de esa clave):
+Hay **una sola copia** de cada uno, la de la carpeta `dossier/` del
+repositorio, con su portada en `dossier/portadas/<clave>.jpg`. Para cambiar
+uno por una versión nueva (mismo nombre, así que la dirección no cambia):
 
 ```bash
 node worker/scripts/dossier.mjs institucional ~/Downloads/Dossier_Institucional.pdf
-npx wrangler deploy --config worker/wrangler.toml
+git add dossier/Dossier-Institucional-BM-Vetusta.pdf dossier/portadas/institucional.jpg
+git commit -m "content: new institutional dossier" && git push
 ```
 
-El script deja el PDF en `worker/privado/`, una carpeta que git ignora, y
-viaja a Cloudflare con el despliegue como recurso del Worker (`[assets]` en
-`wrangler.toml`). Conviene saber:
+No hace falta desplegar el Worker. Conviene saber:
 
 - **Pesa lo que pese el PDF que se le pasa.** Los que salen de Canva o de
-  imprimir desde el navegador traen las fotos a tamaño completo (20–25 MB).
-  Los tres que hay ahora llevan las fotos reducidas a 1600 px en JPEG
-  (calidad 80): 4,2 MB, 3,7 MB y 2,0 MB, con el texto y los dibujos intactos.
-  Las versiones reducidas de los dossiers institucional y de escuelas están
-  en `Claude outputs/`.
-- **Va en trozos.** Cloudflare no admite recursos de más de 25 MiB, así que el
-  script parte el PDF en trozos de 20 MiB y escribe un índice
-  (`dossier-<clave>.json`); el Worker los sirve uno detrás de otro. El nombre
-  con el que se descarga es el del archivo que se le pasa al script.
+  imprimir desde el navegador traen las fotos a tamaño completo (20–25 MB),
+  demasiado para la web y para el correo. Los que hay ahora llevan las fotos
+  reducidas a 1600 px en JPEG (calidad 80), con el texto y los dibujos
+  intactos: entre 2,0 y 5,6 MB. El script avisa si pasa de 10 MB.
 - **La portada** (la primera página, en JPEG) la saca `sips`, que viene con
-  macOS. En otro sistema el dossier sale igual, con un icono en vez de la
-  portada.
-- **`run_worker_first = true` no se quita.** Sin esa línea, Cloudflare
-  serviría lo que hay en `worker/privado/` directamente en cualquiera de las
-  rutas del Worker, sin pasar por Access.
-
-Si se despliega desde un ordenador que no tiene los PDF en `worker/privado/`
-(un clon recién hecho), los dossiers que falten salen como «Todavía no está
-subido»: hay que volver a pasar el script antes de desplegar.
+  macOS.
+- **Direcciones viejas.** El de patrocinio se llamaba
+  `Dossier-BM-Vetusta-2026-2027.pdf`; esa dirección redirige a la de ahora
+  (una ruta propia en `wrangler.toml` y `ANTIGUOS` en `src/dossier.js`). Si
+  algún otro cambia de nombre, se añade igual para no romper los enlaces ya
+  enviados.
 
 ## Consultar las altas
 

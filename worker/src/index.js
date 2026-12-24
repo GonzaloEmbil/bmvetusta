@@ -23,7 +23,7 @@ import { rutasCampanas, rutasPublicas, campanasProgramadas } from './campanas.js
 import { rutasProspectos } from './prospectos.js';
 import { rutasClubes } from './clubes.js';
 import { rutasJugadores } from './jugadores.js';
-import { rutasDossier } from './dossier.js';
+import { rutasDossier, redireccionDossier } from './dossier.js';
 import { rutasResultados } from './resultados.js';
 import { rutasApi, rutasSenior } from './api.js';
 import { validarTorneo, correoTorneo } from './torneo.js';
@@ -419,9 +419,10 @@ export default {
     if (request.method === 'OPTIONS') return new Response(null, { status: 204, headers: cabeceras });
 
     // ── Web pública ─────────────────────────────────────────────────────────
-    // Datos de la liga, de sólo lectura y sin Access. Nada más del dominio
+    // Datos de la liga, de sólo lectura y sin Access, y las direcciones viejas
+    // de los dossiers, que redirigen a las de ahora. Nada más del dominio
     // público pasa por aquí.
-    if (url.hostname === PUBLICO) return rutasApi(request, env, ctx, url);
+    if (url.hostname === PUBLICO) return redireccionDossier(url) || rutasApi(request, env, ctx, url);
 
     // ── Zona privada ────────────────────────────────────────────────────────
     // Cloudflare Access filtra por delante y aquí se vuelve a comprobar su
@@ -458,7 +459,7 @@ export default {
       if (clubes) return clubes;
       const jugadores = await rutasJugadores(request, env, url);
       if (jugadores) return jugadores;
-      const dossier = await rutasDossier(request, env, ctx, url);
+      const dossier = await rutasDossier(request, url);
       if (dossier) return dossier;
       const resultados = await rutasResultados(request, env, url);
       if (resultados) return resultados;
