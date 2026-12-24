@@ -144,26 +144,25 @@ export const INICIO_JS = String.raw`
   }
 
   // ── Dossiers ──
-  // Una tarjeta por dossier: la portada como vista previa y los botones Ver
-  // (el PDF en su dirección pública, en otra pestaña, con el visor del
-  // navegador) y Descargar. La lista viene de /admin/dossiers.
-  var ICONO_VER = '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg>';
-  var ICONO_BAJAR = '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v12M7 10l5 5 5-5M5 21h14"/></svg>';
-
+  // Una tarjeta compacta por dossier: la portada en miniatura, el nombre (sin
+  // «Dossier», que ya lo dice el encabezado) y los botones Ver (el PDF en su
+  // dirección pública, en otra pestaña, con el visor del navegador) y
+  // Descargar. La lista viene de /admin/dossiers.
   function pintarDossiers(lista){
     var seccion = document.getElementById('ini-dossiers');
     seccion.hidden = !lista.length;
     document.getElementById('dossiers-grid').innerHTML = lista.map(function(d){
       var titulo = esc(d.titulo);
+      var nombre = esc(String(d.titulo || '').replace(/^Dossier\s+/i, ''));
       var ver = esc(d.url);
       var propia = '/admin/dossier/' + encodeURIComponent(d.id);
       return '<article class="dossier-tarjeta">' +
         '<a class="dossier-portada" href="' + ver + '" target="_blank" rel="noopener" title="Ver el ' + titulo + '">' +
           '<img src="' + propia + '/portada" alt="Portada del ' + titulo + '" loading="lazy"></a>' +
-        '<div class="dossier-pie"><h3>' + titulo + '</h3>' +
+        '<div class="dossier-pie"><h3 title="' + titulo + '">' + nombre + '</h3>' +
           '<div class="dossier-botones">' +
-            '<a class="boton" href="' + ver + '" target="_blank" rel="noopener">' + ICONO_VER + 'Ver</a>' +
-            '<a class="boton pri" href="' + propia + '?descargar=1">' + ICONO_BAJAR + 'Descargar</a>' +
+            '<a class="boton" href="' + ver + '" target="_blank" rel="noopener" aria-label="Ver el ' + titulo + '">Ver</a>' +
+            '<a class="boton pri" href="' + propia + '?descargar=1" aria-label="Descargar el ' + titulo + '">Descargar</a>' +
           '</div>' +
         '</div></article>';
     }).join('');
