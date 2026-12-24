@@ -63,7 +63,7 @@ document.addEventListener('DOMContentLoaded', function() {
         if (pathParts.length >= 2 && pathParts[pathParts.length - 2] === 'noticias' && currentFolder !== 'noticias') {
             currentFolder = 'noticias';
         }
-        var clubPages = ['noticias', 'historia', 'organigrama', 'enprensa', 'contacto'];
+        var clubPages = ['noticias', 'historia', 'enprensa', 'contacto'];
 
         // Direct nav links (EQUIPOS, CANTERA, ABÓNATE, PATROCINIOS)
         document.querySelectorAll('.nav > a').forEach(function(link) {
