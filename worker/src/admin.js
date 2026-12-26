@@ -309,12 +309,16 @@ a.boton.pri:hover{background:var(--marino2);border-color:var(--marino2)}
 .lateral{flex:0 0 196px;min-width:0;position:sticky;top:0;height:100vh;background:var(--bg2);border-right:1px solid var(--l);display:flex;flex-direction:column;box-shadow:inset 0 3px 0 var(--amarillo)}
 .lateral nav{flex:1 1 auto;overflow-y:auto;padding:14px 10px 18px}
 /* La marca, arriba a la izquierda: bloque negro con el escudo en amarillo,
-   como la web del club, el nombre del club en pequeño y «Área privada». */
-.marca{display:flex;align-items:center;gap:10px;height:84px;flex:0 0 auto;padding:3px 14px 0;background:#111215;color:#fff;box-shadow:inset 0 3px 0 var(--amarillo);white-space:nowrap}
-.marca .escudo{width:46px;height:46px;display:block;flex:0 0 auto}
-.marca-texto{display:flex;flex-direction:column;gap:4px;min-width:0;line-height:1.1}
-.marca-texto small{font-size:.56rem;font-weight:800;letter-spacing:.09em;text-transform:uppercase;color:var(--amarillo)}
-.marca-texto strong{font-size:1.06rem;font-weight:800;letter-spacing:-.3px;color:#fff}
+   como la web del club, el nombre del club en pequeño y en gris, y «Área
+   privada» con una raya amarilla debajo. El amarillo queda para el escudo y
+   la raya. Lleva al Inicio: al pasar el ratón la raya se alarga y el escudo
+   se inclina un poco. */
+.marca{display:flex;align-items:center;gap:10px;height:84px;flex:0 0 auto;padding:3px 14px 0;background:linear-gradient(155deg,#1e1f24 0%,#0f1013 75%);color:#fff;box-shadow:inset 0 3px 0 var(--amarillo);white-space:nowrap}
+.marca .escudo{width:46px;height:46px;display:block;flex:0 0 auto;filter:drop-shadow(0 0 10px rgba(253,237,58,.25));transition:transform .2s}
+.marca-texto{display:flex;flex-direction:column;gap:3px;min-width:0;line-height:1.1}
+.marca-texto small{font-size:.56rem;font-weight:800;letter-spacing:.09em;text-transform:uppercase;color:rgba(255,255,255,.6)}
+.marca-texto strong{font-size:1.1rem;font-weight:800;letter-spacing:-.3px;color:#fff}
+.marca-texto strong::after{content:"";display:block;width:22px;height:3px;margin-top:6px;border-radius:2px;background:var(--amarillo);transition:width .2s}
 .columna{flex:1 1 auto;min-width:0}
 /* La sección: icono y nombre. Lleva a su primera subpestaña. La que
    contiene la pestaña abierta (.activa) se marca en negro; las demás, en gris. */
@@ -434,8 +438,11 @@ dialog#club-dlg::backdrop{background:rgba(20,22,26,.45)}
 @media (max-width:560px){ #club-datos{grid-template-columns:minmax(0,1fr)} #club-datos dd{margin-bottom:6px} }
 /* Inicio */
 a.marca{text-decoration:none}
-a.marca:hover strong{text-decoration:underline;text-decoration-color:var(--amarillo);text-underline-offset:4px}
+a.marca:hover{background:linear-gradient(155deg,#2a2b31 0%,#16171b 75%)}
+a.marca:hover strong::after{width:100%}
+a.marca:hover .escudo{transform:scale(1.05) rotate(-4deg)}
 a.marca:focus-visible{outline:2px solid var(--amarillo);outline-offset:-5px}
+@media (prefers-reduced-motion:reduce){ .marca .escudo,.marca-texto strong::after{transition:none} a.marca:hover .escudo{transform:none} }
 .inicio-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px}
 @media (max-width:700px){ .inicio-grid{grid-template-columns:minmax(0,1fr)} }
 .ini-tarjeta{border:1px solid var(--l);border-radius:14px;padding:18px 18px 12px;background:var(--bg);min-width:0}
@@ -450,23 +457,40 @@ a.marca:focus-visible{outline:2px solid var(--amarillo);outline-offset:-5px}
 .ini-graf .cifra-col{font-size:11.5px;font-weight:800;fill:var(--t)}
 .ini-graf .zona{cursor:default}
 .ini-tip{position:fixed;z-index:50;pointer-events:none;padding:6px 10px;border-radius:8px;background:var(--t);color:#fff;font-size:.8rem;font-weight:700;white-space:nowrap;box-shadow:0 6px 18px rgba(0,0,0,.18)}
-/* Dossiers del Inicio: una tarjeta compacta por PDF, con la portada en
-   miniatura (lleva al PDF), el nombre y los botones, para que no empujen los
-   gráficos hacia abajo. Cuatro por fila; dos en pantallas medianas; una en
-   el móvil. */
+/* Dossiers del Inicio: una tarjeta por PDF, para que no empujen los
+   gráficos hacia abajo. Toda la tarjeta abre el PDF (el enlace del nombre se
+   estira con ::after); el botón de descarga, a la derecha, queda por encima.
+   Las portadas, recortadas al mismo tamaño (la de Escuelas es apaisada), con
+   aspecto de hoja. Cuatro por fila; dos en pantallas medianas; una en el
+   móvil, más bajas. */
 .ini-dossiers{margin:0 0 16px}
 .ini-dossiers>h2{margin:0 0 10px;font-size:.78rem;font-weight:800;letter-spacing:.06em;text-transform:uppercase;color:var(--t3)}
 .dossiers-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px}
-.dossier-tarjeta{display:flex;align-items:center;gap:12px;padding:10px 12px;border:1px solid var(--l);border-radius:12px;background:var(--bg);min-width:0}
-.dossier-portada{flex:none;display:grid;place-items:center;width:52px;height:68px}
-.dossier-portada img{display:block;max-width:100%;max-height:100%;object-fit:contain;border-radius:3px;box-shadow:0 2px 8px rgba(0,0,0,.2);transition:transform .15s}
-a.dossier-portada:hover img{transform:scale(1.06)}
-.dossier-pie{display:flex;flex-direction:column;gap:8px;flex:1;min-width:0}
-.dossier-pie h3{margin:0;font-size:.95rem;font-weight:800;color:var(--t);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.dossier-botones{display:flex;flex-wrap:wrap;gap:6px}
-.dossier-botones a.boton{height:32px;padding:0 10px;border-radius:8px;font-size:.84rem}
+.dossier-tarjeta{position:relative;container:dossier/inline-size;display:flex;align-items:center;gap:12px;padding:11px 11px 11px 12px;border:1px solid var(--l);border-radius:12px;background:var(--bg);min-width:0;transition:border-color .15s,box-shadow .15s}
+.dossier-tarjeta:hover{border-color:var(--l2);box-shadow:0 6px 18px rgba(20,22,26,.08)}
+.dossier-portada{flex:none;width:44px;height:60px;border-radius:4px;overflow:hidden;background:var(--bg2) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='20' height='20' viewBox='0 0 24 24' fill='none' stroke='%237b828b' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z'/%3E%3Cpath d='M14 3v5h5'/%3E%3C/svg%3E") no-repeat center;box-shadow:0 0 0 1px rgba(20,22,26,.08),0 2px 6px rgba(20,22,26,.16);transition:transform .2s}
+.dossier-portada img{display:block;width:100%;height:100%;object-fit:cover}
+.dossier-tarjeta:hover .dossier-portada{transform:translateY(-2px) rotate(-2deg)}
+.dossier-texto{display:flex;flex-direction:column;gap:3px;flex:1;min-width:0}
+.dossier-texto h3{margin:0;font-size:.95rem;font-weight:800;line-height:1.25}
+.dossier-ver{display:block;color:var(--t);text-decoration:none;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.dossier-ver::after{content:"";position:absolute;inset:0;border-radius:12px}
+.dossier-ver:focus-visible{outline:none}
+.dossier-ver:focus-visible::after{box-shadow:0 0 0 2px var(--marino),0 0 0 5px var(--anillo)}
+.dossier-pista{display:inline-flex;align-items:center;gap:3px;font-size:.78rem;font-weight:700;color:var(--t3);transition:color .15s}
+.dossier-tarjeta:hover .dossier-pista{color:var(--marino)}
+.dossier-bajar{position:relative;z-index:1;flex:none;display:grid;place-items:center;width:38px;height:38px;border-radius:10px;color:var(--marino);background:var(--marino-s);transition:background .15s,color .15s}
+.dossier-bajar:hover{background:var(--marino);color:#fff}
+.dossier-bajar span{display:none}
+@container dossier (min-width:300px){ .dossier-bajar{display:flex;gap:7px;width:auto;padding:0 14px 0 12px;font-size:.86rem;font-weight:700;text-decoration:none} .dossier-bajar span{display:inline} }
+@media (prefers-reduced-motion:reduce){ .dossier-tarjeta,.dossier-portada,.dossier-pista,.dossier-bajar{transition:none} .dossier-tarjeta:hover .dossier-portada{transform:none} }
 @media (max-width:1279px){ .dossiers-grid{grid-template-columns:repeat(2,minmax(0,1fr))} }
-@media (max-width:560px){ .dossiers-grid{grid-template-columns:minmax(0,1fr);gap:10px} }
+@media (max-width:560px){
+  .dossiers-grid{grid-template-columns:minmax(0,1fr);gap:8px}
+  .dossier-tarjeta{padding:9px 10px}
+  .dossier-portada{width:38px;height:52px}
+  .dossier-bajar{width:42px;height:42px}
+}
 /* Jugadores */
 .fila-jug{cursor:pointer}
 #vista-jugadores td{vertical-align:top}

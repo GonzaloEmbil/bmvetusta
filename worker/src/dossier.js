@@ -16,12 +16,16 @@
 
 export const WEB_DOSSIERS = 'https://balonmanovetusta.com/dossier/';
 
-/** Los dossiers que hay, en el orden en que salen en el panel. */
+/**
+ * Los dossiers que hay, en el orden en que salen en el panel. «titulo» es el
+ * nombre completo (Campañas, avisos); «nombre», el corto de la tarjeta del
+ * Inicio, que ya va bajo el encabezado «Dossiers».
+ */
 export const DOSSIERS = [
-  { id: 'patrocinio', titulo: 'Dossier Patrocinadores', archivo: 'Dossier-BM-Vetusta.pdf' },
-  { id: 'torneo', titulo: 'Dossier IV Torneo', archivo: 'Dossier-IV-Torneo-BM-Vetusta-2027.pdf' },
-  { id: 'institucional', titulo: 'Dossier Institucional', archivo: 'Dossier-Institucional-BM-Vetusta.pdf' },
-  { id: 'escuelas', titulo: 'Dossier Escuelas', archivo: 'Dossier-Escuelas-BM-Vetusta.pdf' },
+  { id: 'patrocinio', titulo: 'Dossier Patrocinadores', nombre: 'Patrocinadores', archivo: 'Dossier-BM-Vetusta.pdf' },
+  { id: 'torneo', titulo: 'Dossier IV Torneo', nombre: 'Torneo 2027', archivo: 'Dossier-IV-Torneo-BM-Vetusta-2027.pdf' },
+  { id: 'institucional', titulo: 'Dossier Institucional', nombre: 'Institucional', archivo: 'Dossier-Institucional-BM-Vetusta.pdf' },
+  { id: 'escuelas', titulo: 'Dossier Escuelas', nombre: 'Escuelas', archivo: 'Dossier-Escuelas-BM-Vetusta.pdf' },
 ];
 
 export const urlDossier = (d) => WEB_DOSSIERS + d.archivo;
@@ -60,7 +64,7 @@ export async function rutasDossier(request, url) {
 
   // Lo que el panel necesita para pintar las tarjetas.
   if (url.pathname === '/admin/dossiers') {
-    return json({ ok: true, dossiers: DOSSIERS.map((d) => ({ id: d.id, titulo: d.titulo, url: urlDossier(d) })) });
+    return json({ ok: true, dossiers: DOSSIERS.map((d) => ({ id: d.id, titulo: d.titulo, nombre: d.nombre, url: urlDossier(d) })) });
   }
 
   // /admin/dossier/<id> (ver), ?descargar=1 (descargar) y /portada (la imagen).

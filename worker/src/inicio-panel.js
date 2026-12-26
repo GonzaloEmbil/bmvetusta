@@ -144,28 +144,35 @@ export const INICIO_JS = String.raw`
   }
 
   // ── Dossiers ──
-  // Una tarjeta compacta por dossier: la portada en miniatura, el nombre (sin
-  // «Dossier», que ya lo dice el encabezado) y los botones Ver (el PDF en su
-  // dirección pública, en otra pestaña, con el visor del navegador) y
-  // Descargar. La lista viene de /admin/dossiers.
+  // Una tarjeta por dossier: la portada en miniatura, el nombre corto y un
+  // botón para descargarlo (con la palabra «Descargar» si la tarjeta es
+  // ancha). Toda la tarjeta abre el PDF en su dirección
+  // pública, en otra pestaña (el enlace del nombre se estira sobre ella con
+  // CSS); el botón de descarga queda por encima. Si una portada no carga, se
+  // quita y queda el hueco con el icono de documento. La lista viene de
+  // /admin/dossiers.
+  var ICONO_ABRIR = '<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 17 17 7M8 7h9v9"/></svg>';
+  var ICONO_BAJAR = '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4v11M7 10l5 5 5-5M5 20h14"/></svg>';
   function pintarDossiers(lista){
     var seccion = document.getElementById('ini-dossiers');
+    var grid = document.getElementById('dossiers-grid');
     seccion.hidden = !lista.length;
-    document.getElementById('dossiers-grid').innerHTML = lista.map(function(d){
-      var titulo = esc(d.titulo);
-      var nombre = esc(String(d.titulo || '').replace(/^Dossier\s+/i, ''));
+    grid.innerHTML = lista.map(function(d){
+      var nombre = esc(d.nombre || String(d.titulo || '').replace(/^Dossier\s+/i, ''));
       var ver = esc(d.url);
       var propia = '/admin/dossier/' + encodeURIComponent(d.id);
       return '<article class="dossier-tarjeta">' +
-        '<a class="dossier-portada" href="' + ver + '" target="_blank" rel="noopener" title="Ver el ' + titulo + '">' +
-          '<img src="' + propia + '/portada" alt="Portada del ' + titulo + '" loading="lazy"></a>' +
-        '<div class="dossier-pie"><h3 title="' + titulo + '">' + nombre + '</h3>' +
-          '<div class="dossier-botones">' +
-            '<a class="boton" href="' + ver + '" target="_blank" rel="noopener" aria-label="Ver el ' + titulo + '">Ver</a>' +
-            '<a class="boton pri" href="' + propia + '?descargar=1" aria-label="Descargar el ' + titulo + '">Descargar</a>' +
-          '</div>' +
-        '</div></article>';
+        '<span class="dossier-portada"><img src="' + propia + '/portada" alt="" loading="lazy"></span>' +
+        '<div class="dossier-texto">' +
+          '<h3><a class="dossier-ver" href="' + ver + '" target="_blank" rel="noopener" aria-label="Ver el dossier ' + nombre + ' (se abre en otra pestaña)">' + nombre + '</a></h3>' +
+          '<span class="dossier-pista" aria-hidden="true">Ver PDF' + ICONO_ABRIR + '</span>' +
+        '</div>' +
+        '<a class="dossier-bajar" href="' + propia + '?descargar=1" aria-label="Descargar el dossier ' + nombre + '" title="Descargar PDF">' + ICONO_BAJAR + '<span>Descargar</span></a>' +
+      '</article>';
     }).join('');
+    Array.prototype.forEach.call(grid.querySelectorAll('.dossier-portada img'), function(img){
+      img.addEventListener('error', function(){ img.remove(); });
+    });
   }
 
   // Un solo tooltip para los tres gráficos: sigue al ratón sobre cada banda.

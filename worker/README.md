@@ -348,12 +348,14 @@ dirección fija para compartirla:
 | Dossier Escuelas | `escuelas` | `balonmanovetusta.com/dossier/Dossier-Escuelas-BM-Vetusta.pdf` |
 
 En el **Inicio** del panel sale cada uno en una tarjeta con su portada como
-vista previa y dos botones: **Ver** (abre la dirección pública) y
-**Descargar** (pasa por el panel, `/admin/dossier/<clave>?descargar=1`, porque
-un enlace a otro dominio no puede forzar la descarga). El de patrocinio sale
-también en **Patrocinadores**. En **Campañas** los cuatro se pueden adjuntar,
-y el correo se lleva el PDF desde su dirección pública. La lista, los títulos
-y los nombres de archivo están en `DOSSIERS` (`src/dossier.js`).
+vista previa y su nombre corto (Patrocinadores, Torneo 2027, Institucional,
+Escuelas). Toda la tarjeta abre la dirección pública en otra pestaña, y el
+botón de la derecha lo **descarga** (pasa por el panel,
+`/admin/dossier/<clave>?descargar=1`, porque un enlace a otro dominio no puede
+forzar la descarga). El de patrocinio sale también en **Patrocinadores**. En
+**Campañas** los cuatro se pueden adjuntar, y el correo se lleva el PDF desde
+su dirección pública. La lista, los títulos, los nombres cortos y los nombres
+de archivo están en `DOSSIERS` (`src/dossier.js`).
 
 Hay **una sola copia** de cada uno, la de la carpeta `dossier/` del
 repositorio, con su portada en `dossier/portadas/<clave>.jpg`. Para cambiar
